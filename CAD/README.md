@@ -15,6 +15,10 @@ selection, collision checks, mass-property export, fallback) are in
   STEP files in the global zero pose, in mm, plus the author's notes). See
   [`VALIDATION_2026-11-29.md`](VALIDATION_2026-11-29.md) for what was
   checked and what still has to be fixed in the geometry.
+- `step/revB/` and `reference_model/`: reference CAD revision B, rebuilt
+  without overlaps or wrist collisions, its build script, and the script
+  that writes `mass_properties.csv`. Every change is listed with its
+  dimensions in [`GEOMETRY_CHANGES_revB.md`](GEOMETRY_CHANGES_revB.md).
 - `mass_properties.csv` (copy of `mass_properties_template.csv`), one row
   per component. With `params.dynamics.source = 'cad'`,
   `matlab/init_robot_params.m` reads it through

@@ -50,13 +50,14 @@ params.robot.joint_limits_deg = [
      -10  150    % Upper elbow (bends one way only)
     -180  180    % Arm twist
     -120  120    % Wrist inboard
-    -120  120    % Wrist outboard
+     -60   60    % Wrist outboard (rev. B CAD: link 7 meets link 5 at ~66 deg)
     -180  180];  % Tool interface roll
 params.robot.joint_limits_rad = deg2rad(params.robot.joint_limits_deg);
 params.robot.joint_limits_status = ...
-    'starting values; confirm against the CAD assembly';
+    ['single-joint sweeps clear in reference CAD rev. B (2026-11-29); ' ...
+    'coupled limits in CAD/GEOMETRY_CHANGES_revB.md'];
 params.robot.inertial_properties_status = ...
-    ['conceptual CAD structure (CAD/Robot_7DOF_ZeroPose.step, 2026-11-29) ' ...
+    ['reference CAD rev. B structure (CAD/step/revB, 2026-11-29) ' ...
     '+ placeholder motor and torch masses; not report-ready'];
 
 % Mass properties. Until CAD values exist, link_mass_properties.m builds

@@ -1,5 +1,8 @@
 # Validation of the reference CAD model (2026-11-29)
 
+> Superseded: the geometry problems listed here are fixed in revision B,
+> see `GEOMETRY_CHANGES_revB.md`. This file describes revision A.
+
 Inputs: `CAD/step/Robot_7DOF_ZeroPose.step` (10 solids, Open CASCADE
 export, mm), the per-link STEP files, `LEEME.txt`,
 `PROPIEDADES_MASA_NOTAS.txt`, and the uploaded
