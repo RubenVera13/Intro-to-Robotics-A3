@@ -49,17 +49,17 @@ params.robot.joint_limits_deg = [
      -90  110    % Shoulder
      -10  150    % Upper elbow (bends one way only)
     -180  180    % Arm twist
-    -120  120    % Wrist inboard
+     -40  120    % Wrist inboard (rev. C: J6 actuator meets link4 at ~-43 deg)
      -60   60    % Wrist outboard (rev. B CAD: link 7 meets link 5 at ~66 deg)
     -180  180];  % Tool interface roll
 params.robot.joint_limits_rad = deg2rad(params.robot.joint_limits_deg);
 params.robot.joint_limits_status = ...
-    ['single-joint sweeps clear in reference CAD rev. B (2026-11-29); ' ...
-    'coupled limits in CAD/GEOMETRY_CHANGES_revB.md'];
+    ['single-joint sweeps clear in reference CAD rev. C (2026-11-29); ' ...
+    'coupled limits in CAD/GEOMETRY_CHANGES_revC.md'];
 params.robot.inertial_properties_status = ...
-    ['reference CAD rev. B structure (CAD/step/revB, 2026-11-29) ' ...
-    '+ datasheet actuator masses (Harmonic Drive FHA-C) + 0.80 kg torch ' ...
-    '(CAD/ACTUATOR_SELECTION.md); confirm with a MATLAB run'];
+    ['reference CAD rev. C (CAD/step/revC, 2026-11-29): conceptual ' ...
+    'structure + modelled FHA-C actuator bodies + 2.25 kg tool package ' ...
+    '(CAD/GEOMETRY_CHANGES_revC.md); confirm with a MATLAB run'];
 
 % Mass properties. Until CAD values exist, link_mass_properties.m builds
 % each link from simple placeholder parts so the dynamics pipeline runs:
@@ -70,8 +70,8 @@ params.robot.inertial_properties_status = ...
 % These numbers are NOT measurements. Torques computed from them show that
 % the pipeline works; they are not results for the report.
 % 'cad' = CAD/mass_properties.csv: conceptual reference geometry (6061-T6)
-% plus the datasheet masses of the selected actuators and a 0.80 kg torch
-% (CAD/ACTUATOR_SELECTION.md). motor_mass_kg and torch_mass_kg below are
+% plus the selected actuators as modelled bodies and a 2.25 kg tool package
+% (CAD/GEOMETRY_CHANGES_revC.md). motor_mass_kg and torch_mass_kg below are
 % used only by the 'placeholder' builder.
 params.dynamics.source = 'cad';           % 'placeholder' or 'cad'
 params.dynamics.density_kg_m3 = 2700;     % aluminium
@@ -92,16 +92,16 @@ params.dynamics.torch_radius_m = 0.02;
 % rigidBodyTree and the Simscape model do not contain it, so
 % check_actuator_sizing.m adds rotor_inertia_out .* qdd to the link torques.
 params.dynamics.actuator.model = {'FHA-17C-50-US250', ...
-    'FHA-25C-100-US250 (brake)', 'FHA-17C-100-US250 (brake)', ...
+    'FHA-25C-100-US250 (brake)', 'FHA-25C-50-US250 (brake)', ...
     'FHA-11C-100', 'FHA-11C-100', 'FHA-11C-100', 'FHA-8C-100'};
-params.dynamics.actuator.mass_kg = [2.5 4.8 2.9 0.62 0.62 0.62 0.40];
-params.dynamics.actuator.max_torque_N_m = [39 230 57 11 11 11 4.8];
+params.dynamics.actuator.mass_kg = [2.5 4.8 4.8 0.62 0.62 0.62 0.40];
+params.dynamics.actuator.max_torque_N_m = [39 230 150 11 11 11 4.8];
 % Continuous torque: FHA-C 'Continuous torque' (typical, on heatsink),
 % FHA-C mini 'Continuous torque'.
-params.dynamics.actuator.cont_torque_N_m = [15 75 24 4.2 4.2 4.2 2.0];
-params.dynamics.actuator.max_speed_rpm = [96 45 48 60 60 60 60];
+params.dynamics.actuator.cont_torque_N_m = [15 75 35 4.2 4.2 4.2 2.0];
+params.dynamics.actuator.max_speed_rpm = [96 45 90 60 60 60 60];
 params.dynamics.actuator.rotor_inertia_out_kg_m2 = ...
-    [0.17 4.1 0.96 0.067 0.067 0.067 0.029];
+    [0.17 4.1 1.0 0.067 0.067 0.067 0.029];
 % Required margin: datasheet value >= safety_factor * requirement.
 params.dynamics.actuator.safety_factor = 1.5;
 % Path speed factors checked by check_actuator_sizing (1 = nominal path).
