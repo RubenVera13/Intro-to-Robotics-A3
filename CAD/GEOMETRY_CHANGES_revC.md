@@ -32,8 +32,10 @@ point-mass rows in `CAD/mass_properties.csv`.
   the X-R flange (about 0.14 kg). The hose package is excluded. Geometry
   and CoM follow `torch.step`, which puts the CoM 122 mm beyond J7. A real
   sensor sits closer to the flange, so this is conservative for the torque.
-- **Not changed (kinematic, for Rubén to decide):** the real neck is
-  368 mm long plus the sensor, but the model keeps the 0.15 m TCP offset.
+- **Tool offset kept at 0.15 m (Rubén's decision, 2026-11-29).** The real
+  neck is 368 mm long plus the sensor and flange (TCP about 0.45 m beyond the
+  flange). The kinematics stay unchanged; this is a report limitation, see
+  `ACTUATOR_SELECTION.md` section 3.
 
 ## Actuator envelopes
 
@@ -41,8 +43,8 @@ point-mass rows in `CAD/mass_properties.csv`.
 |---|---|---|
 | J2 FHA-25C-100 (brake) | Ø155 × 110 | FHA-C Ratios datasheet, p. 5: φA = 155, B = 110 with brake |
 | J3 FHA-25C-50 (brake) | Ø155 × 110 | same |
-| J4, J5, J6 FHA-11C-100 | Ø60 × 65 | **Estimate.** The outline drawing (FHA-C mini manual, p. 4) could not be read. Check it before quoting. |
-| J7 FHA-8C-100 | Ø50 × 60 | **Estimate**, same source |
+| J4, J5, J6 FHA-11C-100 | Ø60 × 65 | **Estimated envelope; datasheet drawing not read** (FHA-C mini manual, p. 4: the outline values are only in the drawing images). Check it before quoting. |
+| J7 FHA-8C-100 | Ø50 × 60 | **Estimated envelope; datasheet drawing not read**, same source |
 
 Possible mass discrepancy: the datasheet extract lists FHA-25C with brake
 at 4.7 kg, against 4.8 kg in the selection. The two footnotes in that
@@ -126,7 +128,9 @@ Two points for the sizing check:
   FHA-11C continuous rating (4.2 N·m), just under the 1.5 rule if holding
   the tool still is judged against the continuous rating. The rule as
   written compares the static case with the maximum torque (11 N·m, ratio
-  3.9), so the joint passes.
+  3.9), and the path RMS against the continuous rating gives a margin of
+  about 6, so the joint passes and FHA-11C is kept. (FHA-14C-100, 1.2 kg,
+  28 / 6.8 N·m, would pass the stricter check with margin 2.4.)
 - **Shoulder holding torque.** Holding the arm horizontal needs 72.3 N·m,
   close to the FHA-25C-100 continuous rating (75 N·m). The brake carries
   that pose when the arm is parked. The path itself stays at 36.6 N·m

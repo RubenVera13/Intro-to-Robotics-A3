@@ -92,8 +92,11 @@ Why these sizes:
 
 ## 3. Welding torch
 
-Selected: **air-cooled robotic MIG/MAG torch of the 400 A class, 0.80 kg**
-(neck + body). Datasheet references for that mass class:
+Selected (revision C): **tool package of 2.25 kg: neck 0.803 kg (Kemppi,
+verbatim) + X-R Sensor T1 1.306 kg + X-R Flange about 0.14 kg; hose
+excluded.** The original selection was an air-cooled robotic MIG/MAG torch of
+the 400 A class, 0.80 kg (neck + body). Datasheet references for that mass
+class:
 
 - Kemppi GX-R Torch 400G 340 mm 0°: 400 A at 100 % (Ar + 18 % CO₂), listed
   weight 803 g (Kemppi GX-R product page; value read from an extracted
@@ -102,11 +105,18 @@ Selected: **air-cooled robotic MIG/MAG torch of the 400 A class, 0.80 kg**
   400 A CO₂ / 260 A argon, approximate weight 1.7 lb = 0.77 kg.
 
 The torch row keeps the geometry of `torch.step` (straight, TCP 0.15 m beyond
-J7) and scales the mass to 0.80 kg. Two simplifications must go into the
+J7) and scales the mass to the tool-package value (`TOOL_KG` in
+`mass_properties_from_step.py`, now 2.25 kg). Two simplifications must go into the
 report's limitations:
 
-- Real robot torches are longer (neck length 240 to 440 mm for the Kemppi
-  GX-R range). The kinematic model keeps the 0.15 m tool offset.
+- Tool length (decision, 2026-11-29: keep the model's 0.15 m offset). The
+  real tool package is longer: the GX-R 400G 340mm 0D neck is 368 mm, and the
+  X-R Sensor T1 and flange add about 80 to 100 mm, so the TCP sits about
+  0.45 m beyond the tool flange instead of 0.15 m. The mass (2.25 kg) is
+  modelled; the kinematics, IK, reach and wrist torques use the short offset.
+  With the real length the wrist static torques would be roughly three times
+  larger (lever 0.45 m against about 0.12 m to the CoM), so state this as a
+  limitation in the report.
 - The cable hose package and a collision sensor / torch holder are not
   modelled. The 1.5 kg sensitivity case below covers about 0.7 kg of such
   extra mass at the torch.
