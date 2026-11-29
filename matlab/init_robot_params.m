@@ -83,6 +83,27 @@ params.dynamics.torch_radius_m = 0.02;
 params.dynamics.cad.mass_kg = [];
 params.dynamics.cad.com_m = [];
 params.dynamics.cad.inertia_com_kg_m2 = [];
+% Preferred route: leave the three arrays above empty and keep the CAD
+% values in csv_file (one row per component, see CAD/SOLIDWORKS_GUIDE.md).
+% With source = 'cad', import_cad_mass_properties.m reads and checks the
+% file and fills the arrays. csv_units: 'si' (kg, m) or 'mmgs' (g, mm).
+% csv_products: 'solidworks' (products copied as SolidWorks prints them,
+% signs flipped on import) or 'tensor' (already -integral of xy dm).
+params.dynamics.cad.csv_file = fullfile(fileparts(mfilename('fullpath')), ...
+    '..', 'CAD', 'mass_properties.csv');
+params.dynamics.cad.csv_units = 'si';
+params.dynamics.cad.csv_products = 'solidworks';
+if strcmpi(params.dynamics.source, 'cad') && ...
+        isempty(params.dynamics.cad.mass_kg)
+    cad = import_cad_mass_properties(params.dynamics.cad.csv_file, ...
+        params.robot.body_names, ...
+        'Units', params.dynamics.cad.csv_units, ...
+        'Products', params.dynamics.cad.csv_products);
+    params.dynamics.cad.mass_kg = cad.mass_kg;
+    params.dynamics.cad.com_m = cad.com_m;
+    params.dynamics.cad.inertia_com_kg_m2 = cad.inertia_com_kg_m2;
+    params.dynamics.cad.components = cad.components;
+end
 
 % Simscape inverse dynamics. Torques from Simscape and from MATLAB's
 % inverseDynamics must agree within this tolerance (per joint).

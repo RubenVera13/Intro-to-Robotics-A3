@@ -62,6 +62,7 @@ run('tests/run_dynamics_tests.m')  % mass properties + hand-calculated torques
 - `matlab/build_welding_robot.m` — creates the seven-revolute `rigidBodyTree` from those parameters.
 - `matlab/generate_welding_ik.m` — generates the path, solves IK, records per-sample errors, and plots results.
 - `matlab/run_simulation.m` — project entry point; runs IK, verification, MATLAB and Simscape dynamics, and saves results.
+- `matlab/import_cad_mass_properties.m` — reads and checks `CAD/mass_properties.csv` (SolidWorks export) for `source = 'cad'`.
 - `matlab/link_mass_properties.m` — per-link mass, CoM, and inertia (placeholder parts, or CAD values).
 - `matlab/compute_joint_torques.m` — joint torques from `inverseDynamics` (total and gravity-only).
 - `matlab/build_simscape_model.m` — generates `simulink/welding_robot.slx` from the parameters.
