@@ -145,10 +145,12 @@ qdd = zeros(1, 7);
 qdd(1) = alpha;
 tau_dyn = inverseDynamics(robot, q, zeros(1, 7), qdd) - ...
     inverseDynamics(robot, q);
-% Link 1 spins about its own Z. For links 2-7, rotating the arm +90 deg
+% Link 1 spins about its own Z (the waist axis). For links 2-7, rotating the arm +90 deg
 % about Y puts each link's X axis vertical, so their CoM inertia about the
 % vertical is Ixx, plus m*d^2 for the horizontal distance d to the waist.
-I_waist = mp.inertia_com(1, 3);
+% Link 1's CoM may sit off the waist axis (the CAD turret does, by
+% 6.9 mm), so it needs its own parallel-axis term.
+I_waist = mp.inertia_com(1, 3) + mp.mass_kg(1) * norm(mp.com_m(1, 1:2))^2;
 for k = 2:7
     T = getTransform(robot, q, params.robot.body_names{k});
     com_base = T * [mp.com_m(k, :)'; 1];
