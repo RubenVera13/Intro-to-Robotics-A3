@@ -73,9 +73,12 @@ for r = 1:numel(rows)
     v(4:6) = product_sign * v(4:6);
     c.inertia_com_kg_m2 = v;
     c.notes = row.notes;
+    % A row may be a point mass (all six inertia values zero), e.g. a
+    % datasheet motor mass without geometry; the combined link must still
+    % have a positive-definite inertia.
     check_body(c.mass_kg, c.com_m, vec_to_tensor(v), ...
         sprintf('%s, line %d (%s / %s)', csv_file, row.line, c.link, ...
-        c.component));
+        c.component), all(v == 0));
     components(end+1) = c; %#ok<AGROW>
 end
 
@@ -100,7 +103,7 @@ for k = 1:num_links
         I = I + vec_to_tensor(sel(i).inertia_com_kg_m2) + ...
             shift(sel(i).mass_kg, sel(i).com_m - com);
     end
-    check_body(m, com, I, sprintf('combined %s', body_names{k}));
+    check_body(m, com, I, sprintf('combined %s', body_names{k}), false);
     cad.mass_kg(k) = m;
     cad.com_m(k, :) = com;
     cad.inertia_com_kg_m2(k, :) = tensor_to_vec(I);
@@ -197,8 +200,9 @@ if isempty(rows)
 end
 end
 
-function check_body(m, com, I, where)
-% Physical plausibility of one rigid body, in SI units.
+function check_body(m, com, I, where, point_mass)
+% Physical plausibility of one rigid body, in SI units. point_mass = true
+% skips the inertia checks (a row with zero inertia).
 if ~(m > 0)
     error('import_cad_mass_properties:mass', ...
         '%s: mass must be positive (got %g kg).', where, m);
@@ -212,6 +216,9 @@ if norm(com) > 1.0
     error('import_cad_mass_properties:units', ['%s: CoM is %.3g m ' ...
         'from the link origin. Was it written in millimetres? Use ' ...
         '''Units'',''mmgs''.'], where, norm(com));
+end
+if point_mass
+    return
 end
 e = sort(eig((I + I')/2));
 tol = 1e-9 * max(abs(e)) + 1e-15;

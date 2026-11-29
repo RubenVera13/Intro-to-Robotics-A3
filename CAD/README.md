@@ -11,6 +11,10 @@ selection, collision checks, mass-property export, fallback) are in
 - Native CAD source (or a link to the shared CAD document).
 - `step/` with one STEP file per link (`link1_waist.step`, …, `torch.step`),
   which the Simscape **File Solid** blocks will use for visuals.
+- `step/`: the reference CAD model of 2026-11-29 (assembly and per-link
+  STEP files in the global zero pose, in mm, plus the author's notes). See
+  [`VALIDATION_2026-11-29.md`](VALIDATION_2026-11-29.md) for what was
+  checked and what still has to be fixed in the geometry.
 - `mass_properties.csv` (copy of `mass_properties_template.csv`), one row
   per component. With `params.dynamics.source = 'cad'`,
   `matlab/init_robot_params.m` reads it through

@@ -11,6 +11,7 @@ g = -params.environment.gravity_m_s2(3);
 
 %% link_mass_properties: a solid cylinder matches the textbook formulas
 p = params;
+p.dynamics.source = 'placeholder';        % test the placeholder builder
 p.dynamics.motor_mass_kg = zeros(1, 7);
 p.dynamics.wall_thickness_m = 1;          % ri clamps to 0 -> solid
 p.dynamics.torch_mass_kg = 0;
@@ -86,7 +87,35 @@ fclose(fid);
 assert(raises(@() import_cad_mass_properties(csv, ...
     params.robot.body_names, 'Units', 'mmgs')), ...
     'Triangle-inequality violation not detected.');
+% A point-mass row (all inertia zero, e.g. a datasheet motor mass) is
+% accepted; the combined link inertia is still checked.
+fid = fopen(csv, 'a');
+fprintf(fid, 'link2_shoulder,motor,2000,0,0,0,0,0,0,0,0,0,point mass\n');
+fclose(fid);
+assert(raises(@() import_cad_mass_properties(csv, ...
+    params.robot.body_names, 'Units', 'mmgs')), ...
+    'Bad row stops the import even with a point mass present.');
 fprintf('CAD mass-properties import checks passed.\n');
+
+%% import_cad_mass_properties: point-mass rows combine correctly
+csv2 = [tempname '.csv'];
+fid = fopen(csv2, 'w');
+fprintf(fid, 'link,component,mass,com_x,com_y,com_z,Ixx,Iyy,Izz,Iyz,Ixz,Ixy\n');
+for k = 1:7
+    fprintf(fid, '%s,tube,1,0,0,0.1,0.01,0.01,0.001,0,0,0\n', ...
+        params.robot.body_names{k});
+    fprintf(fid, '%s,motor,1,0,0,0,0,0,0,0,0,0\n', params.robot.body_names{k});
+end
+fclose(fid);
+cleanup_csv2 = onCleanup(@() delete(csv2));
+cad2 = import_cad_mass_properties(csv2, params.robot.body_names, ...
+    'Products', 'tensor');
+assert(abs(cad2.mass_kg(1) - 2) < 1e-12 && ...
+    norm(cad2.com_m(1, :) - [0 0 0.05]) < 1e-12, 'Point-mass CoM wrong.');
+assert(norm(cad2.inertia_com_kg_m2(1, :) - ...
+    [0.01 + 2*0.05^2, 0.01 + 2*0.05^2, 0.001, 0 0 0]) < 1e-15, ...
+    'Point-mass parallel-axis term wrong.');
+fprintf('Point-mass import checks passed.\n');
 
 if isempty(ver('robotics'))
     fprintf('Robotics System Toolbox missing: skipped torque tests.\n');

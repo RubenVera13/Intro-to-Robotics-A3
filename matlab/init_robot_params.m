@@ -56,7 +56,8 @@ params.robot.joint_limits_rad = deg2rad(params.robot.joint_limits_deg);
 params.robot.joint_limits_status = ...
     'starting values; confirm against the CAD assembly';
 params.robot.inertial_properties_status = ...
-    'provisional placeholder geometry; replace with CAD values';
+    ['conceptual CAD structure (CAD/Robot_7DOF_ZeroPose.step, 2026-11-29) ' ...
+    '+ placeholder motor and torch masses; not report-ready'];
 
 % Mass properties. Until CAD values exist, link_mass_properties.m builds
 % each link from simple placeholder parts so the dynamics pipeline runs:
@@ -66,7 +67,10 @@ params.robot.inertial_properties_status = ...
 %   * on link 7, the welding torch as a solid cylinder up to the tip.
 % These numbers are NOT measurements. Torques computed from them show that
 % the pipeline works; they are not results for the report.
-params.dynamics.source = 'placeholder';   % 'placeholder' or 'cad'
+% 'cad' = CAD/mass_properties.csv: conceptual reference geometry (6061-T6)
+% with PLACEHOLDER motor point masses and a PLACEHOLDER 1.0 kg torch.
+% Torques from it are not report results until real actuators are chosen.
+params.dynamics.source = 'cad';           % 'placeholder' or 'cad'
 params.dynamics.density_kg_m3 = 2700;     % aluminium
 params.dynamics.link_outer_radius_m = [0.060 0.055 0.050 0.045 0.040 ...
     0.035 0.030];
@@ -92,7 +96,9 @@ params.dynamics.cad.inertia_com_kg_m2 = [];
 params.dynamics.cad.csv_file = fullfile(fileparts(mfilename('fullpath')), ...
     '..', 'CAD', 'mass_properties.csv');
 params.dynamics.cad.csv_units = 'si';
-params.dynamics.cad.csv_products = 'solidworks';
+% The reference CSV was computed from the STEP B-rep (Open CASCADE), which
+% already gives tensor elements. Use 'solidworks' for SolidWorks exports.
+params.dynamics.cad.csv_products = 'tensor';
 if strcmpi(params.dynamics.source, 'cad') && ...
         isempty(params.dynamics.cad.mass_kg)
     cad = import_cad_mass_properties(params.dynamics.cad.csv_file, ...
