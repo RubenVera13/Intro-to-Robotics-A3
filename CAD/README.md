@@ -19,6 +19,9 @@ selection, collision checks, mass-property export, fallback) are in
   without overlaps or wrist collisions, its build script, and the script
   that writes `mass_properties.csv`. Every change is listed with its
   dimensions in [`GEOMETRY_CHANGES_revB.md`](GEOMETRY_CHANGES_revB.md).
+- `step/revC/`: revision C, which adds the selected actuators as separate
+  solids in the links (current). The changes and verification are in
+  [`GEOMETRY_CHANGES_revC.md`](GEOMETRY_CHANGES_revC.md).
 - `mass_properties.csv` (copy of `mass_properties_template.csv`), one row
   per component. With `params.dynamics.source = 'cad'`,
   `matlab/init_robot_params.m` reads it through

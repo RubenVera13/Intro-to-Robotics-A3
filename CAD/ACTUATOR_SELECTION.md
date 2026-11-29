@@ -1,5 +1,11 @@
 # Actuator, gearbox and torch selection
 
+> **Update (revision C, 2026-11-29):** J3 is now FHA-25C-50-US250 with brake
+> (4.8 kg, 150 / 35 N·m, 90 rpm, 1.0 kg·m²), and the tool package on link7
+> is 2.25 kg (GX-R 400G neck, X-R Sensor T1 and flange). The actuators are
+> modelled bodies in the CAD. See `GEOMETRY_CHANGES_revC.md` for the current
+> values and torques. The tables below are the original selection.
+
 Status (2026-11-29): **proposed selection, masses entered in
 `CAD/mass_properties.csv`.** The torques below come from a Python replica of
 the MATLAB pipeline (path, sequential IK, Savitzky-Golay smoothing, recursive

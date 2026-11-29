@@ -6,8 +6,8 @@ one row per solid, expressed in that link's CS_LINK frame (origin at the
 link's joint, axes parallel to the base frame in the zero pose), inertia
 about the solid's own CoM, products as TENSOR elements (-integral xy dm;
 Open CASCADE's MatrixOfInertia already uses that sign), SI units. It adds
-the selected actuators (datasheet masses, CAD/ACTUATOR_SELECTION.md) on the
-link that carries each housing, and scales the torch to 0.80 kg.
+the selected actuators as modelled solids with datasheet masses, on the
+link that carries each housing, and the tool package (TOOL_KG).
 
 Run:  python mass_properties_from_step.py <step_dir> <out_csv>
 """
@@ -20,28 +20,26 @@ RHO = 2700e-9                                   # kg/mm^3, 6061-T6
 ORIGIN_Z = {'link1_waist': 300, 'link2_shoulder': 300, 'link3_elbow': 650,
             'link4_twist': 1000, 'link5_wrist_in': 1000,
             'link6_wrist_out': 1000, 'link7_tool': 1000}
-TORCH_KG = 0.80
-# Selected actuators (CAD/ACTUATOR_SELECTION.md). The housing of actuator k
-# is bolted to link k-1; J1 sits on the fixed base and is not listed.
-# (link, component, mass kg, CoM in CS_LINK m, (Ixx, Iyy, Izz) about CoM, note)
-def _cyl(m, r, l, axis):
-    ia, it = m * r * r / 2, m * (3 * r * r + l * l) / 12
-    return {'x': (ia, it, it), 'y': (it, ia, it), 'z': (it, it, ia)}[axis]
+# Tool package on link7 (single parameter). 2.25 kg = Kemppi GX-R 400G neck
+# 0.803 + X-R Sensor T1 collision sensor 1.306 + X-R flange ~0.14 kg; hose
+# package excluded. Modelled with the geometry of torch.step, density scaled.
+TOOL_KG = 2.25
+# Selected actuators (CAD/ACTUATOR_SELECTION.md, J3 updated to FHA-25C-50).
+# Each is a modelled solid (actuator_Jk.step) on the link that carries its
+# housing (link k-1), with its datasheet mass (density scaled to the
+# envelope). J1 sits on the fixed base and is not listed.
 ACTUATORS = [
-    ('link1_waist', 'actuator_J2', 4.8, (0, 0.045, 0), _cyl(4.8, 0.0775, 0.110, 'y'),
-     'Harmonic Drive FHA-25C-100-US250 with brake; housing on link1 at J2; solid cylinder 155x110 mm on Y'),
-    ('link2_shoulder', 'actuator_J3', 2.9, (0, -0.085, 0.35), _cyl(2.9, 0.064, 0.0935, 'y'),
-     'Harmonic Drive FHA-17C-100-US250 with brake; housing on link2 at J3; solid cylinder 128x93.5 mm on Y'),
-    ('link3_elbow', 'actuator_J4', 0.62, (0, 0, 0.215), (0, 0, 0),
-     'Harmonic Drive FHA-11C-100; housing on link3 below the J4 flange (z 0.215 m); point mass'),
-    ('link4_twist', 'actuator_J5', 0.62, (0, 0, 0), (0, 0, 0),
-     'Harmonic Drive FHA-11C-100; housing on link4 at J5 (wrist centre); point mass'),
-    ('link5_wrist_in', 'actuator_J6', 0.62, (0, 0, 0), (0, 0, 0),
-     'Harmonic Drive FHA-11C-100; housing on link5 at J6 (wrist centre); point mass'),
-    ('link6_wrist_out', 'actuator_J7', 0.40, (0, 0, 0), (0, 0, 0),
-     'Harmonic Drive FHA-8C-100; housing on link6 at J7 (wrist centre); point mass'),
+    ('link1_waist', 'actuator_J2', 4.8, 'Harmonic Drive FHA-25C-100-US250 with brake'),
+    ('link2_shoulder', 'actuator_J3', 4.8, 'Harmonic Drive FHA-25C-50-US250 with brake'),
+    ('link3_elbow', 'actuator_J4', 0.62, 'Harmonic Drive FHA-11C-100 (envelope estimated)'),
+    ('link4_twist', 'actuator_J5', 0.62, 'Harmonic Drive FHA-11C-100 (envelope estimated)'),
+    ('link5_wrist_in', 'actuator_J6', 0.62, 'Harmonic Drive FHA-11C-100 (envelope estimated)'),
+    ('link6_wrist_out', 'actuator_J7', 0.40, 'Harmonic Drive FHA-8C-100 (envelope estimated)'),
 ]
-SOLIDS = [(name, name) for name in ORIGIN_Z] + [('link7_tool', 'torch')]
+SOLIDS = ([(name, name, None, None) for name in ORIGIN_Z] +
+          [('link7_tool', 'torch', TOOL_KG,
+            '%.2f kg tool package (GX-R 400G neck + X-R Sensor T1 + flange); geometry of torch.step' % TOOL_KG)] +
+          [(l, c, m, n) for l, c, m, n in ACTUATORS])
 
 def props(path):
     r = STEPControl_Reader(); r.ReadFile(path); r.TransferRoots()
@@ -55,35 +53,33 @@ def f(x):
 
 def main(step_dir, out_csv, header=''):
     rows = []
-    for link, part in SOLIDS:
+    for link, part, mass, note in SOLIDS:
         V, c, I = props(os.path.join(step_dir, part + '.step'))
-        m = TORCH_KG if part == 'torch' else RHO * V
+        m = mass if mass is not None else RHO * V
         k = (m / V) * 1e-6                       # vol*mm^2 -> kg*m^2
         com = (c[0] * 1e-3, c[1] * 1e-3, (c[2] - ORIGIN_Z[link]) * 1e-3)
-        note = ('%.2f kg air-cooled robotic MIG torch (datasheet class; see CAD/ACTUATOR_SELECTION.md); geometry from torch.step' % m
-                if part == 'torch' else '6061-T6 2700 kg/m3 (%s.step)' % part)
+        if note is None:
+            note = '6061-T6 2700 kg/m3 (%s.step)' % part
+        elif part.startswith('actuator'):
+            note += '; modelled body %s.step, datasheet mass' % part
         rows.append([link, part, f(m)] + [f(x) for x in com] +
                     [f(k * I[0][0]), f(k * I[1][1]), f(k * I[2][2]),
                      f(k * I[1][2]), f(k * I[0][2]), f(k * I[0][1]), note])
-    for link, comp, m, com, I, note in ACTUATORS:
-        rows.append([link, comp, f(m)] + [f(x) for x in com] +
-                    [f(x) for x in I] + ['0', '0', '0', note])
     with open(out_csv, 'w') as fh:
         fh.write(header)
         fh.write('link,component,mass,com_x,com_y,com_z,Ixx,Iyy,Izz,Iyz,Ixz,Ixy,notes\n')
         for r in rows:
             fh.write(','.join(r) + '\n')
 
-HEADER = """# Reference CAD mass properties, revision B (2026-11-29) with selected actuators and torch.
-# Structure rows: generated by CAD/reference_model/mass_properties_from_step.py
-# from the per-link STEP files in CAD/step/revB/ (mm, global zero pose),
-# 6061-T6, 2700 kg/m^3, one row per solid.
-# Actuator rows (actuator_Jk): datasheet masses of the selected Harmonic Drive
-#   FHA-C actuators (CAD/ACTUATOR_SELECTION.md). The housing of actuator k is
-#   bolted to link k-1, so each row sits on that link; the J1 actuator is on
-#   the fixed base and is not part of the moving mass.
-# Torch: 0.80 kg air-cooled robotic MIG torch (geometry of torch.step,
-#   density scaled). The cable hose package is not modelled.
+HEADER = """# Reference CAD mass properties, revision C (2026-11-29).
+# Generated by CAD/reference_model/mass_properties_from_step.py from the
+# per-part STEP files in CAD/step/revC/ (mm, global zero pose).
+#   * structure: 6061-T6, 2700 kg/m^3, one row per link solid;
+#   * actuators (actuator_Jk): modelled Harmonic Drive FHA-C bodies with
+#     datasheet masses, on the link that carries the housing (link k-1);
+#     J1 is on the fixed base and not listed. FHA-11C/8C envelopes are
+#     estimates (see CAD/GEOMETRY_CHANGES_revC.md);
+#   * tool package: TOOL_KG = 2.25 kg on link7 (torch.step geometry).
 # Frame: CS_LINK of each link. Inertia about each row's own CoM, aligned with
 # CS_LINK, products as TENSOR elements (csv_products = 'tensor'). Units: SI.
 """
