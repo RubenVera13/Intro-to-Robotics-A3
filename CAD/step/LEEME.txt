@@ -1,0 +1,20 @@
+ROBOT 7DOF - MODELO CAD DE REFERENCIA (STEP)
+
+Pose: cero, brazo extendido vertical (+Z). Unidades: mm.
+
+Geometria cinemática tomada del repositorio:
+J1 [0,0,300], eje Z
+J2 [0,0,300], eje Y
+J3 [0,0,650], eje Y
+J4 [0,0,1000], eje Z
+J5 [0,0,1000], eje Y
+J6 [0,0,1000], eje X
+J7 [0,0,1000], eje Z
+TCP [0,0,1150]
+Offsets padre-hijo: [0,0,300], [0,0,0], [0,0,350], [0,0,350], [0,0,0], [0,0,0], [0,0,0]; TCP [0,0,150].
+
+IMPORTANTE: el repositorio define puntos, ejes y longitudes cinemáticas, pero no planos de fabricación completos. Las formas, diámetros, espesores, alojamientos, motores y antorcha de este STEP son geometría conceptual propuesta para visualización y revisión, NO dimensiones oficiales ni piezas listas para fabricar. Se respeta el offset lateral del brazo superior mediante un tubo desplazado en Y y se incluyen alojamientos/yokes simplificados en la muñeca. Las articulaciones comparten el centro de muñeca J4-J7.
+
+Componentes: base, link1_waist ... link7_tool, torch. El TCP se encuentra a 150 mm de J7. La inclinación de 15 grados de la antorcha indicada en IK es una orientación objetivo, no geometría: el repositorio pide modelar la antorcha recta en +Z.
+
+Los STEP individuales son sólidos por componente en la pose global de referencia. Robot_7DOF_ZeroPose.step contiene el conjunto completo. Revisar interferencias, espesor estructural, fijaciones, patrón ISO de brida, motores y límites articulares antes de fabricación o entrega final.

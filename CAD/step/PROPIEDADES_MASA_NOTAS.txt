@@ -1,0 +1,19 @@
+PROPIEDADES DE MASA - MODELO DE REFERENCIA 7DOF
+
+Se incluye una fila por eslabón (7 filas), con masa total, centro de masa e
+inercia respecto al centro de masa en el marco local de cada eslabón.
+
+Suposiciones sencillas para el proyecto:
+- Estructuras: aluminio 6061-T6, densidad 2700 kg/m^3.
+- Motores: masas puntuales provisionales tomadas del repositorio.
+- Antorcha: 1.0 kg provisional, combinada con el eslabón 7.
+- Geometría: sólidos conceptuales del STEP de referencia.
+
+Masa estimada total del conjunto articulado (7 eslabones): 30.122 kg.
+La base fija no se suma a la masa móvil.
+
+IMPORTANTE:
+Son estimaciones suficientes para una referencia académica/conceptual.
+No son datos medidos ni selección real de motores. Para fabricación o una
+simulación dinámica de ingeniería deben sustituirse por materiales, motores
+y geometría definitivos, y recalcularse en SolidWorks.
