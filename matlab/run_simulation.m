@@ -26,6 +26,8 @@ mass_props = link_mass_properties(params);
 fprintf('\nMass properties: %s, total %.2f kg\n', mass_props.source, ...
     mass_props.total_mass_kg);
 torques = compute_joint_torques(project_result.robot, motion);
+sizing = check_actuator_sizing(project_result.robot, motion, torques, ...
+    params);
 
 %% Simscape inverse dynamics
 sim_result = [];
@@ -83,7 +85,8 @@ motion_table = array2table([time_s, motion.q, motion.qd, motion.qdd], ...
 writetable(motion_table, fullfile(results_dir, 'joint_motion.csv'));
 
 save(fullfile(results_dir, 'joint_torques.mat'), 'time_s', 'torques', ...
-    'sim_result', 'dynamics_report', 'mass_props', 'joint_labels');
+    'sim_result', 'dynamics_report', 'mass_props', 'joint_labels', 'sizing');
+writetable(sizing.joints, fullfile(results_dir, 'actuator_sizing.csv'));
 torque_table = array2table([time_s, torques.total_N_m, ...
     torques.gravity_N_m], 'VariableNames', [{'time_s'}, ...
     strcat(joint_labels, '_tau_N_m'), ...
@@ -116,12 +119,14 @@ if ~isfile(model_file)
     stale = true;
     return
 end
+% The mass properties are baked into the model, so the CAD CSV counts too.
 sources = {'init_robot_params.m', 'link_mass_properties.m', ...
-    'build_simscape_model.m'};
+    'build_simscape_model.m', 'import_cad_mass_properties.m', ...
+    fullfile('..', 'CAD', 'mass_properties.csv')};
 model_info = dir(model_file);
 stale = false;
 for i = 1:numel(sources)
     info = dir(fullfile(matlab_dir, sources{i}));
-    stale = stale || info.datenum > model_info.datenum;
+    stale = stale || isempty(info) || info.datenum > model_info.datenum;
 end
 end
