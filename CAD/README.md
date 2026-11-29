@@ -22,6 +22,8 @@ selection, collision checks, mass-property export, fallback) are in
 - `step/revC/`: revision C, which adds the selected actuators as separate
   solids in the links (current). The changes and verification are in
   [`GEOMETRY_CHANGES_revC.md`](GEOMETRY_CHANGES_revC.md).
+  To rebuild it in SolidWorks (or open the STEP files directly), follow
+  [`SOLIDWORKS_REBUILD_revC.md`](SOLIDWORKS_REBUILD_revC.md).
 - `mass_properties.csv` (copy of `mass_properties_template.csv`), one row
   per component. With `params.dynamics.source = 'cad'`,
   `matlab/init_robot_params.m` reads it through
