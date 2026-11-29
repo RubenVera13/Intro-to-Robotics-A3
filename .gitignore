@@ -15,3 +15,6 @@ results/joint_motion.mat
 results/joint_motion.csv
 results/joint_torques.mat
 results/joint_torques.csv
+
+# Python bytecode
+__pycache__/
