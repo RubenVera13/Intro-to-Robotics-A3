@@ -38,6 +38,56 @@ assert(isequal(mp_cad.mass_kg, (1:7)'), 'CAD masses not used.');
 assert(norm(mp_cad.inertia_com(3, :) - [0.1 0.2 0.3 0 0 0]) < 1e-12, ...
     'CAD inertia not used.');
 
+%% import_cad_mass_properties: units, product signs, and combination
+% Two point-symmetric components on link 7 (a box-like flange and a torch)
+% plus one row per other link. SolidWorks-style products (+integral xy dm)
+% in MMGS units must come back as tensor elements in SI.
+csv = [tempname '.csv'];
+fid = fopen(csv, 'w');
+fprintf(fid, '# test file\nlink,component,mass,com_x,com_y,com_z,');
+fprintf(fid, 'Ixx,Iyy,Izz,Iyz,Ixz,Ixy,notes\n');
+for k = 1:6
+    fprintf(fid, '%s,body,%g,0,0,%g,%g,%g,%g,0,0,%g,row %d\n', ...
+        params.robot.body_names{k}, 1000*k, 10*k, 2e6, 3e6, 4e6, 5e5, k);
+end
+fprintf(fid, 'link7_tool,flange,500,0,0,0,1e5,1e5,1e5,0,0,0,\n');
+fprintf(fid, 'link7_tool,torch,500,0,0,100,2e5,2e5,1e5,0,0,0, a, b\n');
+fclose(fid);
+cleanup_csv = onCleanup(@() delete(csv));
+cad = import_cad_mass_properties(csv, params.robot.body_names, ...
+    'Units', 'mmgs', 'Products', 'solidworks');
+assert(abs(cad.mass_kg(3) - 3) < 1e-12, 'MMGS mass not converted.');
+assert(norm(cad.com_m(3, :) - [0 0 0.03]) < 1e-12, 'MMGS CoM not converted.');
+assert(norm(cad.inertia_com_kg_m2(2, :) - ...
+    [2e-3 3e-3 4e-3 0 0 -5e-4]) < 1e-15, ...
+    'SolidWorks product of inertia sign not flipped.');
+% link 7: 0.5 kg at z = 0 and 0.5 kg at z = 0.1 m -> CoM at 0.05 m,
+% Ixx = Iyy = sum(I_own) + 2 * 0.5 * 0.05^2.
+assert(abs(cad.mass_kg(7) - 1) < 1e-12, 'Combined mass wrong.');
+assert(norm(cad.com_m(7, :) - [0 0 0.05]) < 1e-12, 'Combined CoM wrong.');
+I7 = [1e-4 + 2e-4 + 2*0.5*0.05^2, 1e-4 + 2e-4 + 2*0.5*0.05^2, 2e-4, ...
+    0 0 0];
+assert(norm(cad.inertia_com_kg_m2(7, :) - I7) < 1e-15, ...
+    'Combined inertia wrong.');
+assert(strcmp(cad.components(end).notes, 'a,b'), 'Notes not kept.');
+% The same file read with 'tensor' keeps the sign; a link missing from the
+% file, or an impossible inertia, must stop with an error.
+cad_t = import_cad_mass_properties(csv, params.robot.body_names, ...
+    'Units', 'mmgs', 'Products', 'tensor');
+assert(cad_t.inertia_com_kg_m2(2, 6) > 0, 'Tensor products changed sign.');
+assert(raises(@() import_cad_mass_properties(csv, ...
+    [params.robot.body_names, {'link8'}], 'Units', 'mmgs')), ...
+    'Missing link not detected.');
+assert(raises(@() import_cad_mass_properties(csv, ...
+    params.robot.body_names)), 'MMGS file read as SI not detected.');
+fid = fopen(csv, 'a');
+fprintf(fid, 'link1_waist,bad,100,0,0,0,1e5,1e5,9e5,0,0,0,\n');
+fclose(fid);
+assert(raises(@() import_cad_mass_properties(csv, ...
+    params.robot.body_names, 'Units', 'mmgs')), ...
+    'Triangle-inequality violation not detected.');
+fprintf('CAD mass-properties import checks passed.\n');
+
 if isempty(ver('robotics'))
     fprintf('Robotics System Toolbox missing: skipped torque tests.\n');
     return
@@ -81,4 +131,13 @@ assert(abs(tau_dyn(1) - alpha*I_waist) < 1e-9, ...
 fprintf('Waist inertia with arm horizontal: %.4f kg*m^2\n', I_waist);
 
 fprintf('All dynamics tests passed.\n');
+end
+
+function tf = raises(fn)
+tf = false;
+try
+    fn();
+catch
+    tf = true;
+end
 end

@@ -1,0 +1,35 @@
+# CAD mass properties, one row per component. Copy this file to
+# CAD/mass_properties.csv, delete the '#' in front of the rows, and replace
+# the numbers with the values from SolidWorks (see CAD/SOLIDWORKS_GUIDE.md).
+#
+# Rules (matlab/import_cad_mass_properties.m enforces most of them):
+#  * link       = the body the component is rigidly attached to
+#                 (link1_waist ... link7_tool). Several rows per link are
+#                 combined with the parallel-axis theorem.
+#  * Every row is measured in that link's coordinate system CS_LINK
+#    (origin on the link's joint axis, Z up in the zero pose).
+#  * mass, com_x..com_z: mass and center of mass.
+#  * Ixx..Ixy: inertia about the component's own center of mass, aligned
+#    with CS_LINK (SolidWorks block "taken at the center of mass and
+#    aligned with the output coordinate system": Lxx, Lyy, Lzz, Lyz, Lxz,
+#    Lxy). Copy the products exactly as SolidWorks prints them; the
+#    importer flips their sign (params.dynamics.cad.csv_products).
+#  * Units follow params.dynamics.cad.csv_units: 'si' = kg, m, kg*m^2;
+#    'mmgs' = g, mm, g*mm^2. Do not mix units within one file.
+#  * notes: material, datasheet part number, or "mass overridden".
+#
+link,component,mass,com_x,com_y,com_z,Ixx,Iyy,Izz,Iyz,Ixz,Ixy,notes
+# link1_waist,turret_structure,0,0,0,0,0,0,0,0,0,0,6061-T6
+# link1_waist,j2_actuator_housing,0,0,0,0,0,0,0,0,0,0,datasheet <part no.>
+# link2_shoulder,upper_arm_structure,0,0,0,0,0,0,0,0,0,0,6061-T6
+# link2_shoulder,j3_actuator,0,0,0,0,0,0,0,0,0,0,datasheet <part no.>
+# link3_elbow,forearm_structure,0,0,0,0,0,0,0,0,0,0,6061-T6
+# link3_elbow,j4_actuator,0,0,0,0,0,0,0,0,0,0,datasheet <part no.>
+# link4_twist,wrist_housing,0,0,0,0,0,0,0,0,0,0,6061-T6
+# link4_twist,j5_actuator,0,0,0,0,0,0,0,0,0,0,datasheet <part no.>
+# link5_wrist_in,yoke,0,0,0,0,0,0,0,0,0,0,6061-T6
+# link5_wrist_in,j6_actuator,0,0,0,0,0,0,0,0,0,0,datasheet <part no.>
+# link6_wrist_out,yoke,0,0,0,0,0,0,0,0,0,0,6061-T6
+# link6_wrist_out,j7_actuator,0,0,0,0,0,0,0,0,0,0,datasheet <part no.>
+# link7_tool,tool_flange,0,0,0,0,0,0,0,0,0,0,6061-T6
+# link7_tool,torch,0,0,0,0,0,0,0,0,0,0,datasheet <part no.>

@@ -2,12 +2,22 @@
 
 Owner: Member 1 (mechanical design).
 
+Step-by-step SolidWorks instructions (frames, link design, actuator
+selection, collision checks, mass-property export, fallback) are in
+[`SOLIDWORKS_GUIDE.md`](SOLIDWORKS_GUIDE.md).
+
 ## What goes in this folder
 
 - Native CAD source (or a link to the shared CAD document).
 - `step/` with one STEP file per link (`link1_waist.step`, …, `torch.step`),
   which the Simscape **File Solid** blocks will use for visuals.
-- The completed tables below. They feed `matlab/init_robot_params.m`.
+- `mass_properties.csv` (copy of `mass_properties_template.csv`), one row
+  per component. With `params.dynamics.source = 'cad'`,
+  `matlab/init_robot_params.m` reads it through
+  `matlab/import_cad_mass_properties.m`.
+- `macros/ExportLinkMassProperties.bas`, an optional SolidWorks macro that
+  appends one CSV row for the open part.
+- The completed tables below.
 
 ## Frames
 
@@ -66,7 +76,13 @@ pair), because `params.dynamics.cad` has one row per link.
 
 ### Entering the values
 
-In `matlab/init_robot_params.m`:
+Preferred: fill `CAD/mass_properties.csv` (see `SOLIDWORKS_GUIDE.md`,
+sections 7 and 8) and set `params.dynamics.source = 'cad'`. The importer
+converts units, flips the SolidWorks product-of-inertia signs, combines
+several components per link, and rejects physically impossible values.
+
+Alternatively, enter the arrays directly in `matlab/init_robot_params.m`
+(they take precedence over the CSV when non-empty):
 
 ```matlab
 params.dynamics.source = 'cad';
