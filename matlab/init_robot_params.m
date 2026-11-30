@@ -40,6 +40,36 @@ params.robot.joint_origins_xyz_m = [
     0 0 0.00];
 params.robot.weld_tip_offset_xyz_m = [0 0 0.15];
 
+% Modified Denavit-Hartenberg table (Craig, Ch. 3), derived from the joint
+% offsets above so that they stay the single source of truth. One row per
+% joint: [a_(i-1) [m], alpha_(i-1) [rad], d_i [m], theta_offset_i [rad]],
+% with theta_i = q_i + theta_offset_i. Every z_i points along the positive
+% model joint axis. Frame 0 is the base frame; the tool frame is
+% Trans(z, weld_tip_offset) from frame 7. dh_forward_kinematics.m uses it,
+% and tests/run_core_tests.m checks it against forward_kinematics_tip.m.
+% The derivation assumes the Z-Y-Y-Z-Y-X-Z layout with every offset along
+% the link's Z axis; if the CAD changes that, dh_table is left empty and
+% the DH table must be re-derived by hand.
+o = params.robot.joint_origins_xyz_m;
+dh_layout_ok = isequal(params.robot.joint_axes, ...
+        [0 0 1; 0 1 0; 0 1 0; 0 0 1; 0 1 0; 1 0 0; 0 0 1]) && ...
+    all(all(o(:, 1:2) == 0)) && o(2, 3) == 0 && all(o(6:7, 3) == 0) && ...
+    all(params.robot.weld_tip_offset_xyz_m(1:2) == 0);
+if dh_layout_ok
+    params.robot.dh_table = [
+        0        0        o(1,3)           0
+        0       -pi/2     0               -pi/2
+        o(3,3)   0        0                pi/2
+        0        pi/2     o(4,3)+o(5,3)    0
+        0       -pi/2     0               -pi/2
+        0       -pi/2     0               -pi/2
+        0       -pi/2     0               -pi/2];
+else
+    params.robot.dh_table = [];
+end
+params.robot.dh_tool_d_m = params.robot.weld_tip_offset_xyz_m(3);
+clear o dh_layout_ok
+
 % Joint limits [deg], one row per joint: [lower upper]. Starting values
 % typical of this arm layout; confirm each one in the CAD assembly (rotate
 % the joint until something touches, then back off a few degrees) and
@@ -188,4 +218,14 @@ params.checks.joint_limit_margin_rad = deg2rad(2.0);
 % A larger step between consecutive samples (dt = sample_time_s) usually
 % means the IK switched configuration branch.
 params.checks.max_joint_step_rad = deg2rad(3.0);
+
+% Thresholds used by course_analysis.m. Two implementations of the same
+% model must agree to round-off; the velocity mapping v = J*qd is compared
+% with a central difference of the tip position, which has an O(dt^2)
+% error of its own.
+params.checks.model_identity_tol_m = 1e-9;
+params.checks.model_identity_tol_N_m = 1e-8;
+params.checks.velocity_map_tol_m_s = 1e-3;
+% Warn when the path comes this close to a singular configuration.
+params.checks.min_sigma_warn = 0.02;
 end

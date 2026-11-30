@@ -1,6 +1,9 @@
 %% run_simulation.m — Project entry point
 % 1. Path generation and IK, with verification (check_ik_result).
 % 2. Joint torques from MATLAB inverseDynamics (compute_joint_torques).
+% 2b. Course-model checks (course_analysis): DH forward kinematics,
+%    Jacobian singularity/manipulability, own Newton-Euler and Lagrange
+%    mass matrix against the toolbox, and the M*qdd + V + G split.
 % 3. If Simscape Multibody is available: build/refresh the Simscape model,
 %    simulate it with the same motion, and compare torques (compare_torques).
 % Results are saved in results/. Mass properties are placeholders until the
@@ -28,6 +31,9 @@ fprintf('\nMass properties: %s, total %.2f kg\n', mass_props.source, ...
 torques = compute_joint_torques(project_result.robot, motion);
 sizing = check_actuator_sizing(project_result.robot, motion, torques, ...
     params);
+
+%% Course-model checks (DH, Jacobian, Newton-Euler, Lagrange)
+model_report = course_analysis(project_result, torques, params);
 
 %% Simscape inverse dynamics
 sim_result = [];
@@ -87,6 +93,12 @@ writetable(motion_table, fullfile(results_dir, 'joint_motion.csv'));
 save(fullfile(results_dir, 'joint_torques.mat'), 'time_s', 'torques', ...
     'sim_result', 'dynamics_report', 'mass_props', 'joint_labels', 'sizing');
 writetable(sizing.joints, fullfile(results_dir, 'actuator_sizing.csv'));
+save(fullfile(results_dir, 'course_analysis.mat'), 'model_report', ...
+    'time_s', 'joint_labels');
+writetable(model_report.checks, fullfile(results_dir, ...
+    'course_analysis_checks.csv'));
+writetable(model_report.peak_terms, fullfile(results_dir, ...
+    'torque_terms_peak.csv'));
 torque_table = array2table([time_s, torques.total_N_m, ...
     torques.gravity_N_m], 'VariableNames', [{'time_s'}, ...
     strcat(joint_labels, '_tau_N_m'), ...
@@ -98,10 +110,15 @@ fprintf('\nRun completed: %d samples, %.2f s of motion.\n', ...
     numel(time_s), time_s(end));
 fprintf('Peak |torque| per joint [N*m]: %s\n', ...
     mat2str(round(torques.peak_abs_N_m, 2)));
-fprintf('Saved results/joint_motion.* and results/joint_torques.*\n');
+fprintf(['Saved results/joint_motion.*, results/joint_torques.* and ' ...
+    'results/course_analysis*.\n']);
 if ~ik_report.passed
     warning('run_simulation:ikChecksFailed', ...
         'Some IK checks failed; see the verification table above.');
+end
+if ~model_report.passed
+    warning('run_simulation:courseChecksFailed', ...
+        'Some course-model checks failed; see the table above.');
 end
 if ~isempty(dynamics_report) && ~dynamics_report.passed
     warning('run_simulation:dynamicsMismatch', ...
