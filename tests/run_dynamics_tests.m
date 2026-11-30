@@ -161,6 +161,40 @@ assert(abs(tau_dyn(1) - alpha*I_waist) < 1e-9, ...
     'Waist torque %.6f, expected %.6f.', tau_dyn(1), alpha*I_waist);
 fprintf('Waist inertia with arm horizontal: %.4f kg*m^2\n', I_waist);
 
+%% Course-model functions against Robotics System Toolbox
+% geometric_jacobian = geometricJacobian; rne_torques = inverseDynamics;
+% Newton-Euler M, V, G = massMatrix, velocityProduct, gravityTorque;
+% J'F gravity = gravityTorque. All are the same model, so round-off only.
+rng(11);
+limits = params.robot.joint_limits_rad;
+z7 = zeros(1, 7);
+tol = 1e-9;
+for trial = 1:10
+    q = limits(:, 1)' + rand(1, 7) .* (limits(:, 2) - limits(:, 1))';
+    qd = 2*(rand(1, 7) - 0.5);
+    qdd = 5*(rand(1, 7) - 0.5);
+    J_rst = geometricJacobian(robot, q, 'weld_tip');
+    J_own = geometric_jacobian(q, params);
+    assert(max(abs(J_rst(:) - J_own(:))) < tol, 'Jacobian mismatch.');
+    tau_rst = inverseDynamics(robot, q, qd, qdd);
+    tau_own = rne_torques(q, qd, qdd, params, mp);
+    assert(max(abs(tau_rst - tau_own)) < tol, ...
+        'Newton-Euler mismatch: %s vs %s.', mat2str(tau_own, 6), ...
+        mat2str(tau_rst, 6));
+    M_own = rne_torques(repmat(q, 7, 1), zeros(7), eye(7), params, mp, ...
+        [0 0 0])';
+    M_rst = massMatrix(robot, q);
+    assert(max(abs(M_own(:) - M_rst(:))) < tol, 'Mass matrix mismatch.');
+    V_own = rne_torques(q, qd, z7, params, mp, [0 0 0]);
+    assert(max(abs(V_own - velocityProduct(robot, q, qd))) < tol, ...
+        'Velocity product mismatch.');
+    G_rst = gravityTorque(robot, q);
+    assert(max(abs(gravity_torque_jacobian(q, params, mp) - G_rst)) < tol, ...
+        'J''F gravity torque mismatch.');
+end
+fprintf(['Own Jacobian, Newton-Euler, M, V and J''F gravity match the ' ...
+    'toolbox.\n']);
+
 fprintf('All dynamics tests passed.\n');
 end
 
