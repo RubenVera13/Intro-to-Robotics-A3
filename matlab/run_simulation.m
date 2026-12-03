@@ -4,10 +4,16 @@
 % 2b. Course-model checks (course_analysis): DH forward kinematics,
 %    Jacobian singularity/manipulability, own Newton-Euler and Lagrange
 %    mass matrix against the toolbox, and the M*qdd + V + G split.
+% 2c. Week 3 analysis: torque statistics, gravity vs. motion, per shape,
+%    path-speed and tool-package sensitivity, motor sizing
+%    (torque_analysis), and collision clearance along the path
+%    (check_path_collisions). Written to results/week3 (write_week3_results).
 % 3. If Simscape Multibody is available: build/refresh the Simscape model,
 %    simulate it with the same motion, and compare torques (compare_torques).
-% Results are saved in results/. Mass properties are placeholders until the
-% CAD values are entered, so the torques are not report results yet.
+% Results are saved in results/. Every torque result is labelled with the
+% status of the mass data (PLACEHOLDER / PROVISIONAL / REPORT-READY, see
+% params.dynamics in init_robot_params.m). run_all.m runs the tests, this
+% script and records the environment in one command.
 
 script_dir = fileparts(mfilename('fullpath'));
 addpath(script_dir);
@@ -34,6 +40,21 @@ sizing = check_actuator_sizing(project_result.robot, motion, torques, ...
 
 %% Course-model checks (DH, Jacobian, Newton-Euler, Lagrange)
 model_report = course_analysis(project_result, torques, params);
+
+%% Week 3: torque analysis, motor sizing, collision clearance
+week3_analysis = torque_analysis(project_result, params);
+collision_report = check_path_collisions(motion.q, params);
+week3_tables = write_week3_results(week3_analysis, collision_report, ...
+    params, fullfile(results_dir, 'week3'));
+% The Newton-Euler sizing of the nominal tool package must reproduce
+% check_actuator_sizing (inverseDynamics) exactly: same rules, same data.
+nominal_sizing = week3_analysis.sizing(week3_analysis.nominal_torch_index);
+sizing_diff = max(abs([nominal_sizing.margin_peak - ...
+    sizing.joints.MarginPeak', nominal_sizing.margin_rms - ...
+    sizing.joints.MarginRMS']));
+week3_consistent = sizing_diff < 1e-6;
+fprintf('Week 3 sizing vs. check_actuator_sizing: max margin diff %.2e (%s)\n', ...
+    sizing_diff, char(string(week3_consistent)));
 
 %% Simscape inverse dynamics
 sim_result = [];
@@ -120,10 +141,19 @@ if ~model_report.passed
     warning('run_simulation:courseChecksFailed', ...
         'Some course-model checks failed; see the table above.');
 end
+if ~collision_report.passed
+    warning('run_simulation:collision', ['A collision check failed; see ' ...
+        'results/week3/collision_checks.csv.']);
+end
+if ~week3_consistent
+    warning('run_simulation:week3Sizing', ['torque_analysis and ' ...
+        'check_actuator_sizing disagree; check the mass data.']);
+end
 if ~isempty(dynamics_report) && ~dynamics_report.passed
     warning('run_simulation:dynamicsMismatch', ...
         'Simscape and MATLAB torques disagree; see the comparison table.');
 end
+fprintf('Torque results status: %s.\n', week3_analysis.status);
 if strcmp(mass_props.source, 'placeholder')
     fprintf(['Note: torques use placeholder mass properties. Enter the ' ...
         'CAD values in init_robot_params.m before reporting them.\n']);

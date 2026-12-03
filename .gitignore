@@ -15,6 +15,9 @@ results/joint_motion.mat
 results/joint_motion.csv
 results/joint_torques.mat
 results/joint_torques.csv
+results/week3/
+results/environment.txt
+results/run_all_log.txt
 
 # Python bytecode
 __pycache__/
