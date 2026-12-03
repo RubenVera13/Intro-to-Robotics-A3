@@ -48,28 +48,10 @@ for f = 1:numel(factors)
 end
 peak_tau = max(peak_by_factor, [], 1);
 
-% Static worst case over a pose grid (waist, tool roll and the twist
-% beyond 90 deg do not change the gravity torques' magnitudes).
-lim = params.robot.joint_limits_deg;
-q2 = unique([lim(2,1):15:lim(2,2), 0, 90, lim(2,2)]);
-q3 = unique([lim(3,1):20:lim(3,2), 0, lim(3,2)]);
-q4 = [0 90];
-q5 = unique([lim(5,1):30:lim(5,2), -90, 90]);
-q6 = unique([lim(6,1), 0, lim(6,2)]);
-static_tau = zeros(1, numel(labels));
-for i2 = q2
-    for i3 = q3
-        for i4 = q4
-            for i5 = q5
-                for i6 = q6
-                    q = deg2rad([0 i2 i3 i4 i5 i6 0]);
-                    static_tau = max(static_tau, ...
-                        abs(gravityTorque(robot, q)));
-                end
-            end
-        end
-    end
-end
+% Static worst case over a pose grid inside the joint limits
+% (static_gravity_worst.m; Newton-Euler gravity torques, the same mass
+% data as the robot).
+static_tau = static_gravity_worst(params);
 
 peak_speed_rpm = max(factors) * max(abs(motion.qd), [], 1) * 60/(2*pi);
 

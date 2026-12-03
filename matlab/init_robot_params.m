@@ -4,7 +4,7 @@ function params = init_robot_params()
 %
 % Joint limits and link dimensions below are provisional kinematic values.
 % Replace them with the agreed CAD/DH model before reporting physical or
-% actuator-level results. No mass or inertia data is defined yet.
+% actuator-level results. Mass data: params.dynamics (CAD rev. C CSV).
 
 params.model.data_format = 'row';
 
@@ -134,8 +134,29 @@ params.dynamics.actuator.rotor_inertia_out_kg_m2 = ...
     [0.17 4.1 1.0 0.067 0.067 0.067 0.029];
 % Required margin: datasheet value >= safety_factor * requirement.
 params.dynamics.actuator.safety_factor = 1.5;
-% Path speed factors checked by check_actuator_sizing (1 = nominal path).
+% Path speed factors checked by check_actuator_sizing and torque_analysis
+% (1 = nominal path; 2 = the same path in half the time).
 params.dynamics.actuator.speed_factors = [0.5 1 2];
+
+% Week 3 torque analysis (torque_analysis.m): tool-package cases for the
+% torch-mass sensitivity. Each case replaces the 'torch' row of the CAD
+% CSV on link 7 (set_tool_payload.m). com_z_m = [] keeps the CSV CoM;
+% rod_length_m = [] scales the CSV inertia with the mass (same geometry),
+% otherwise the tool is a uniform rod of that length starting at the
+% flange. The model TCP stays 0.15 m beyond J7 in every case (decision of
+% 2026-11-29); only the mass data change.
+params.analysis.torch_cases = struct( ...
+    'name', {'neck_only_0p80kg', 'nominal_2p25kg', 'heavy_3p25kg', ...
+        'long_tool_2p25kg'}, ...
+    'description', { ...
+        'GX-R 400G neck only (original selection, no sensor/flange)', ...
+        'Tool package in the CSV: neck + X-R Sensor T1 + flange', ...
+        'Tool package + 1.0 kg allowance for hose drag / spatter shield', ...
+        'Real tool length bound: 2.25 kg as a 0.45 m uniform rod'}, ...
+    'mass_kg', {0.80, 2.25, 3.25, 2.25}, ...
+    'com_z_m', {[], [], [], 0.105 + 0.45/2}, ...
+    'rod_length_m', {[], [], [], 0.45});
+params.analysis.nominal_torch_case = 'nominal_2p25kg';
 
 % CAD values (Member 1). When source = 'cad', these replace the placeholder
 % parts. Units: kg, m, kg*m^2. Express them in each link frame; give the
@@ -167,6 +188,13 @@ if strcmpi(params.dynamics.source, 'cad') && ...
     params.dynamics.cad.inertia_com_kg_m2 = cad.inertia_com_kg_m2;
     params.dynamics.cad.components = cad.components;
 end
+% Status of the mass data, printed on every Week 3 result. Set report_ready
+% to true only when the CSV holds the SolidWorks rev. C mass properties (or
+% they have been checked to match this reference CSV) AND run_all.m passes
+% in MATLAB. Until then torques are labelled PROVISIONAL.
+params.dynamics.cad.revision = ['C, reference Open CASCADE model ' ...
+    '(CAD/step/revC); SolidWorks rebuild pending'];
+params.dynamics.cad.report_ready = false;
 
 % Simscape inverse dynamics. Torques from Simscape and from MATLAB's
 % inverseDynamics must agree within this tolerance (per joint).
@@ -180,6 +208,61 @@ params.environment.gravity_m_s2 = [0 0 -9.81];
 % x = 0.45 m keeps the path within about 78% of the shoulder-to-wrist reach
 % (it needed about 92% at x = 0.55 m, close to full stretch).
 params.environment.workpiece_center_m = [0.45 0.00 0.25];
+% Workpiece plate [x y z] size [m]. Its top face is at workpiece_center_m(3)
+% (the TCP runs on that face), so the plate fills z = 0.23 .. 0.25 m. It
+% covers the three shapes (x 0.315 .. 0.555, y -0.185 .. 0.195) with margin.
+params.environment.workpiece_size_m = [0.30 0.45 0.02];
+% Table under the plate, [xmin xmax ymin ymax zmin zmax] [m]. ASSUMED
+% fixture (not in the CAD): a 0.6 x 0.8 m bench from the floor (z = 0, the
+% robot base plane) up to the plate's underside.
+params.environment.table_box_m = [0.25 0.85 -0.40 0.40 0.00 0.23];
+
+% Collision geometry for check_path_collisions.m, from the reference CAD
+% rev. C dimensions (CAD/GEOMETRY_CHANGES_revC.md, build_reference_cad.py).
+% One row per solid: {name, link index, p0 [m], p1 [m], r0 [m], r1 [m]}.
+% Each solid is a cylinder or cone frustum from p0 (radius r0) to p1
+% (radius r1), in the frame of the link that carries it (origin at that
+% link's joint, aligned with the base frame in the zero pose). Boxes are
+% replaced by their circumscribed cylinders, so every solid contains the
+% CAD part (conservative). Link 0 is the fixed base. The torch nozzle (the
+% last 5 mm, z 0.145 .. 0.150 in the link 7 frame) touches the weld by
+% definition and is not listed. Keep this table in step with the CAD.
+params.collision.primitives = {
+    % name               link  p0                    p1                  r0      r1
+    'link1_turntable'      1  [0 0 -0.238]          [0 0 -0.220]        0.088   0.088
+    'link1_column'         1  [0 0 -0.220]          [0 0 -0.090]        0.060   0.060
+    'link1_pedestal'       1  [0 0.055 -0.220]      [0 0.055 -0.078]    0.071   0.071
+    'actuator_J2'          1  [0 0.000 0]           [0 0.110 0]         0.088   0.088
+    'link2_boss'           2  [0 -0.127 0]          [0 -0.005 0]        0.048   0.048
+    'link2_tube'           2  [0 -0.085 0]          [0 -0.085 0.350]    0.042   0.042
+    'actuator_J3'          2  [0 -0.1535 0.350]     [0 -0.0435 0.350]   0.086   0.086
+    'link3_hub'            3  [0 -0.040 0]          [0 0.040 0]         0.046   0.046
+    'link3_tube'           3  [0 0 0]               [0 0 0.235]         0.038   0.038
+    'link3_flange'         3  [0 0 0.235]           [0 0 0.250]         0.048   0.048
+    'link4_ring_bridge'    4  [0 -0.088 -0.0865]    [0 0.088 -0.0865]   0.042   0.042
+    'link4_fork_neg'       4  [0 -0.081 -0.0865]    [0 -0.081 0.016]    0.022   0.022
+    'link4_fork_pos'       4  [0 0.081 -0.0865]     [0 0.081 0.016]     0.022   0.022
+    'link4_J5_bracket'     4  [0 0.098 -0.030]      [0 0.098 0]         0.023   0.023
+    'actuator_J5'          4  [0 0.108 0]           [0 0.173 0]         0.030   0.030
+    'link5_ring'           5  [0 0 -0.008]          [0 0 0.008]         0.060   0.060
+    'link5_stubs'          5  [0 -0.072 0]          [0 0.072 0]         0.010   0.010
+    'actuator_J6'          5  [-0.126 0 0]          [-0.061 0 0]        0.030   0.030
+    'link6_housing'        6  [0 0 -0.030]          [0 0 0.030]         0.032   0.032
+    'link6_stubs'          6  [-0.043 0 0]          [0.043 0 0]         0.010   0.010
+    'link7_shaft'          7  [0 0 0.032]           [0 0 0.095]         0.010   0.010
+    'link7_flange'         7  [0 0 0.095]           [0 0 0.105]         0.030   0.030
+    'torch_body'           7  [0 0 0.105]           [0 0 0.128]         0.016   0.016
+    'torch_cone'           7  [0 0 0.128]           [0 0 0.145]         0.016   0.008};
+% Link pairs that are never checked against each other: neighbours share a
+% joint, and the gimbal wrist (links 4..7 around the wrist center) was
+% shown collision-free by construction and by the CAD sweeps
+% (GEOMETRY_CHANGES_revC.md); its cylinder envelopes overlap by design.
+params.collision.skip_link_pairs = [0 1; 1 2; 2 3; 3 4; 4 5; 5 6; 6 7; ...
+    4 6; 4 7; 5 7];
+% Required clearance [m] along the path.
+params.checks.min_clearance_workpiece_m = 0.010;  % arm, actuators, flange
+params.checks.min_clearance_torch_m = 0.002;      % torch body and cone
+params.checks.min_clearance_self_m = 0.0;         % envelope screen
 
 params.trajectory.sample_time_s = 0.01;
 params.trajectory.clearance_m = 0.05;

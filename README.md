@@ -18,7 +18,9 @@ The full pipeline runs end to end:
 3. **Course-model checks** (`course_analysis.m`). The model is re-derived the way the course does it, and every result is compared with the toolbox: a modified Denavit–Hartenberg table (Ch. 3), the geometric Jacobian with singularity and manipulability measures along the path (Ch. 5), gravity torques by τ = Jᵀ F (Ch. 5), an own iterative Newton–Euler routine (Ch. 6), and the split τ = M(q)q̈ + V(q, q̇) + G(q), with M and V also derived from the Lagrangian (Ch. 6). See "Course-model checks" below.
 4. **Simscape dynamics.** A Simscape Multibody model, generated from the same parameters, is driven by the same motion. Its torques are checked against MATLAB's: they currently agree to about 1e-11 N·m on every joint.
 
-**Still missing:** the CAD geometry and real mass properties. The torques currently come from **placeholder** link masses (13.6 kg in total), so they are not report results yet. See `CAD/README.md` for how to enter the CAD values, and `simulink/README.md` for the Simscape model.
+5. **Week 3 analysis** (`torque_analysis.m`, `check_path_collisions.m`, `write_week3_results.m`). Torque statistics on the CAD mass data, the gravity vs. motion split, a breakdown per shape, path-speed and tool-package sensitivity, a motor-sizing table against the selected FHA-C actuators, and collision clearance along the path. See "Week 3 analysis" below.
+
+**Mass data:** `params.dynamics.source = 'cad'` reads `CAD/mass_properties.csv`, the reference CAD rev. C (conceptual structure, FHA-C actuator bodies, 2.25 kg tool package; 25.7 kg moving mass). Every torque result is labelled **PROVISIONAL** until the SolidWorks rev. C values are entered (or confirmed to match) and `params.dynamics.cad.report_ready` is set to `true`. See `CAD/README.md` for how to enter the CAD values, and `simulink/README.md` for the Simscape model.
 
 The kinematic model uses seven single-axis revolute joints:
 
@@ -58,7 +60,13 @@ The torch tip is a fixed frame 0.15 m beyond the seventh joint. The link dimensi
 - Robotics System Toolbox
 - Simulink, Simscape, and Simscape Multibody for the Simscape stage. Without them the script still runs the IK and MATLAB torques and skips Simscape.
 
-From the repository root, run:
+From the repository root, run everything (environment record, all tests, pipeline, Week 3 analysis) with one command:
+
+```matlab
+run('run_all.m')
+```
+
+It writes `results/environment.txt` (MATLAB and toolbox versions, git commit, mass-data status), `results/run_all_log.txt` (the console output) and ends with one PASS/FAIL line per stage. To run only the pipeline:
 
 ```matlab
 run('matlab/run_simulation.m')
@@ -72,7 +80,26 @@ Tests:
 run('tests/run_core_tests.m')      % core MATLAB only
 run('tests/run_dynamics_tests.m')  % mass properties + hand-calculated torques
 run('tests/run_model_tests.m')     % DH, Jacobian, Newton-Euler, Lagrange (core MATLAB)
+run('tests/run_analysis_tests.m')  % Week 3: tool cases, speed scaling, collisions (core MATLAB)
 ```
+
+## Week 3 analysis
+
+`run_simulation.m` runs it after the course-model checks and writes `results/week3/`. All of it is core MATLAB (Newton–Euler, `rne_torques.m`, which `course_analysis.m` checks against `inverseDynamics`).
+
+| Item | How | Output |
+|---|---|---|
+| Peak / RMS per joint | Nominal path and tool package; link torque (rigid body, = Simscape) and actuator torque (+ reflected rotor inertia) | `torque_summary.csv` |
+| Gravity vs. motion | τ = M q̈ + V + G (`decompose_joint_torques.m`); peak of each term and the motion share at each joint's peak | `torque_summary.csv`, `fig_torque_split.png` |
+| Per shape | Samples labelled plus / circle / star / air (lift, plunge, transit) in `generate_welding_ik.m` (`segment_label`) | `torque_by_shape.csv`, `fig_shape_utilisation.png` |
+| Path speed ×0.5 / ×1 / ×2 | Same path, time scaled: q̇ → s q̇, q̈ → s² q̈, so exactly τ(s) = G + s²(M q̈ + V) | `torque_speed_sensitivity.csv`, `fig_speed_sensitivity.png` |
+| Tool package | `params.analysis.torch_cases`: 0.80 kg neck only, 2.25 kg nominal, 3.25 kg (hose allowance), 2.25 kg as a 0.45 m rod (bound for the real tool length); `set_tool_payload.m` swaps the torch row of link 7. The kinematics and the 0.15 m TCP do not change. | `torque_torch_sensitivity.csv`, `fig_torch_sensitivity.png` |
+| Motor sizing | Rules of `check_actuator_sizing.m` for every tool case: max(path peak over all speed factors, static worst over the joint space) vs. max torque, nominal RMS vs. continuous torque, peak speed at ×2 vs. max speed, safety factor 1.5 | `motor_sizing.csv` |
+| Collisions | Solids of CAD rev. C as cylinders/frusta (`params.collision.primitives`) against the workpiece plate, the assumed table and the floor, plus a self-collision screen between non-adjacent links, on every pose of the path | `collision_clearance.csv`, `collision_checks.csv` |
+
+`SUMMARY.txt` collects the key numbers under a status banner (PLACEHOLDER / PROVISIONAL / REPORT-READY). `run_simulation.m` also checks that the Newton–Euler sizing of the nominal case reproduces `check_actuator_sizing.m` (`inverseDynamics`).
+
+Assumptions to state in the report: the table under the plate (`params.environment.table_box_m`) is not in the CAD; the torch nozzle (last 5 mm) touches the weld by definition and is not checked; the collision solids contain the CAD parts, so the clearances are slightly conservative.
 
 ## Course-model checks
 
@@ -108,6 +135,11 @@ The thresholds are in `params.checks` (`model_identity_tol_*`, `velocity_map_tol
 - `matlab/dh_forward_kinematics.m`, `link_kinematics.m`, `geometric_jacobian.m`, `analyze_jacobian.m` — DH kinematics, link poses, Jacobian and singularity measures.
 - `matlab/rne_torques.m`, `mass_matrix_lagrange.m`, `velocity_terms_lagrange.m`, `gravity_torque_jacobian.m`, `decompose_joint_torques.m` — Newton–Euler, Lagrange and static-force formulations.
 - `matlab/course_analysis.m` — runs all of the above on the path and compares with the toolbox.
+- `matlab/torque_analysis.m`, `set_tool_payload.m`, `static_gravity_worst.m` — Week 3 torque statistics, sensitivity studies and motor sizing.
+- `matlab/check_path_collisions.m` — clearance of the arm and torch to the workpiece, table and floor, and a self-collision screen.
+- `matlab/write_week3_results.m` — Week 3 tables, CSV files, figures and `SUMMARY.txt`.
+- `run_all.m` — one command: environment record, all tests, pipeline.
+- `tests/run_analysis_tests.m` — tests of the Week 3 functions (core MATLAB only).
 - `tests/run_model_tests.m` — tests of the course-model functions (core MATLAB only).
 - `tests/run_core_tests.m` — tests for the geometric helpers (core MATLAB only).
 - `tests/run_dynamics_tests.m` — tests of mass properties and hand-calculated torques.

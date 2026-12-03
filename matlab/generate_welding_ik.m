@@ -43,8 +43,11 @@ star_pts(11, :) = star_pts(1, :);
 %% Build C2 quintic path segments
 % Each segment ends at zero velocity and acceleration. This makes corners
 % gentle but pauses the TCP at every waypoint, including every star vertex.
+% seg_label holds one label per sample: "plus", "circle", "star" (torch
+% on the workpiece, tracing that shape) or "air" (lift, plunge, transit).
 pos_traj = zeros(0, 3);
 time_vec = zeros(0, 1);
+seg_label = strings(0, 1);
 t_curr = 0;
 stroke_duration = params.trajectory.stroke_duration_s;
 lift_duration = params.trajectory.lift_duration_s;
@@ -55,8 +58,9 @@ wpts_1 = [plus_h(1,1), plus_h(1,2), z_lift; ...
           plus_h(1,:); ...
           plus_h(2,:); ...
           plus_h(2,1), plus_h(2,2), z_lift];
-[pos_traj, time_vec, t_curr] = addLinearSegments(pos_traj, time_vec, ...
-    t_curr, wpts_1, [lift_duration, stroke_duration, lift_duration], dt);
+[pos_traj, time_vec, t_curr, seg_label] = addLinearSegments(pos_traj, ...
+    time_vec, t_curr, wpts_1, [lift_duration, stroke_duration, ...
+    lift_duration], dt, seg_label, ["air", "plus", "air"]);
 
 % Lift between the two plus strokes. The strokes intentionally overlap at
 % the center of the plus, as both full-length lines pass through that point.
@@ -65,16 +69,18 @@ wpts_2 = [pos_traj(end,:); ...
           plus_v(1,:); ...
           plus_v(2,:); ...
           plus_v(2,1), plus_v(2,2), z_lift];
-[pos_traj, time_vec, t_curr] = addLinearSegments(pos_traj, time_vec, ...
-    t_curr, wpts_2, [lift_duration, lift_duration, stroke_duration, ...
-    lift_duration], dt);
+[pos_traj, time_vec, t_curr, seg_label] = addLinearSegments(pos_traj, ...
+    time_vec, t_curr, wpts_2, [lift_duration, lift_duration, ...
+    stroke_duration, lift_duration], dt, seg_label, ...
+    ["air", "air", "plus", "air"]);
 
 % Lift and transit to the circle, then plunge.
 wpts_3 = [pos_traj(end,:); ...
           p_circle_start(1), p_circle_start(2), z_lift; ...
           p_circle_start];
-[pos_traj, time_vec, t_curr] = addLinearSegments(pos_traj, time_vec, ...
-    t_curr, wpts_3, [transit_duration, lift_duration], dt);
+[pos_traj, time_vec, t_curr, seg_label] = addLinearSegments(pos_traj, ...
+    time_vec, t_curr, wpts_3, [transit_duration, lift_duration], dt, ...
+    seg_label, ["air", "air"]);
 
 % Circle with a quintic angular profile.
 circle_duration = params.trajectory.circle_duration_s;
@@ -85,6 +91,7 @@ circle_xyz = [c_circle(1) + circle_radius*cos(theta)', ...
               repmat(z_weld, numel(t_circle), 1)];
 pos_traj = [pos_traj; circle_xyz];
 time_vec = [time_vec; t_curr + t_circle];
+seg_label = [seg_label; repmat("circle", numel(t_circle), 1)];
 t_curr = time_vec(end);
 
 % Retract from circle, transit to star, trace its perimeter, and retract.
@@ -96,8 +103,9 @@ wpts_4 = [pos_traj(end,:); ...
           star_pts(1,1), star_pts(1,2), z_lift];
 durations_4 = [lift_duration, transit_duration, lift_duration, ...
     repmat(star_edge_duration, 1, 10), lift_duration];
-[pos_traj, time_vec, ~] = addLinearSegments(pos_traj, time_vec, ...
-    t_curr, wpts_4, durations_4, dt);
+[pos_traj, time_vec, ~, seg_label] = addLinearSegments(pos_traj, ...
+    time_vec, t_curr, wpts_4, durations_4, dt, seg_label, ...
+    ["air", "air", "air", repmat("star", 1, 10), "air"]);
 
 %% Solve sequential inverse kinematics
 tilt = params.ik.torch_tilt_rad;
@@ -245,6 +253,7 @@ result.params = params;
 result.robot = robot;
 result.position_m = pos_traj;
 result.time_s = time_vec;
+result.segment_label = seg_label;
 result.q_rad = q_traj;
 result.q_ts = q_ts;
 result.qd_ts = qd_ts;
@@ -263,15 +272,17 @@ result.ik_exit_flag = ik_exit_flag;
 result.max_joint_step_rad = max_joint_step_rad;
 end
 
-function [pos_out, time_out, t_end] = addLinearSegments( ...
-    pos_in, time_in, t_start, waypoints, durations, dt)
+function [pos_out, time_out, t_end, label_out] = addLinearSegments( ...
+    pos_in, time_in, t_start, waypoints, durations, dt, label_in, labels)
 segment_count = size(waypoints, 1) - 1;
-if numel(durations) ~= segment_count
-    error('Expected one duration for each segment between waypoints.');
+if numel(durations) ~= segment_count || numel(labels) ~= segment_count
+    error(['Expected one duration and one label for each segment ' ...
+        'between waypoints.']);
 end
 
 pos_out = pos_in;
 time_out = time_in;
+label_out = label_in;
 t_end = t_start;
 for segment = 1:segment_count
     t_segment = (dt:dt:durations(segment))';
@@ -283,6 +294,8 @@ for segment = 1:segment_count
         [0, durations(segment)], t_segment);
     pos_out = [pos_out; p_segment']; %#ok<AGROW>
     time_out = [time_out; t_end + t_segment]; %#ok<AGROW>
+    label_out = [label_out; repmat(labels(segment), numel(t_segment), ...
+        1)]; %#ok<AGROW>
     t_end = time_out(end);
 end
 end
