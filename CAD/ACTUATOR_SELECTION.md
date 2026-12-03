@@ -117,6 +117,14 @@ report's limitations:
   With the real length the wrist static torques would be roughly three times
   larger (lever 0.45 m against about 0.12 m to the CoM), so state this as a
   limitation in the report.
+  Week 3 bound (`torque_analysis.m`, case `long_tool_2p25kg`: 2.25 kg as a
+  uniform 0.45 m rod, CoM 0.33 m beyond J7; confirmed in MATLAB R2026b on
+  2026-12-03): the J4–J6 static worst case reaches about 7.4 N·m against the
+  FHA-11C maximum of 11 N·m, a margin of 1.49, just under the 1.5 rule. All
+  other joints pass. **Decision (Rubén, 2026-12-03): keep FHA-11C at J4–J6
+  and state this in the report**: a tool of the real length would require
+  J4–J6 to be checked again (FHA-14C-100 is the next size up). The uniform
+  rod is pessimistic, because the sensor and flange sit next to J7.
 - The cable hose package and a collision sensor / torch holder are not
   modelled. The 1.5 kg sensitivity case below covers about 0.7 kg of such
   extra mass at the torch.

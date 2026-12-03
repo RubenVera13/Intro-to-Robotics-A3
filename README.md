@@ -99,6 +99,8 @@ run('tests/run_analysis_tests.m')  % Week 3: tool cases, speed scaling, collisio
 
 `SUMMARY.txt` collects the key numbers under a status banner (PLACEHOLDER / PROVISIONAL / REPORT-READY). `run_simulation.m` also checks that the Newton–Euler sizing of the nominal case reproduces `check_actuator_sizing.m` (`inverseDynamics`).
 
+Limitation to state in the report (decision 2026-12-03): with the tool modelled as a uniform 0.45 m rod (`long_tool_2p25kg`), the FHA-11C actuators at J4–J6 reach a margin of 1.49 against the 1.5 rule. The selection is kept; a tool of the real length requires J4–J6 to be checked again (see `CAD/ACTUATOR_SELECTION.md` section 3).
+
 Assumptions to state in the report: the table under the plate (`params.environment.table_box_m`) is not in the CAD; the torch nozzle (last 5 mm) touches the weld by definition and is not checked; the collision solids contain the CAD parts, so the clearances are slightly conservative.
 
 ## Course-model checks
