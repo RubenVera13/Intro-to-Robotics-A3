@@ -1,0 +1,105 @@
+# SolidWorks macros
+
+| Macro | What it does |
+|---|---|
+| `RebuildRevC.bas` | Route A of [`../SOLIDWORKS_REBUILD_revC.md`](../SOLIDWORKS_REBUILD_revC.md) in one run: imports the 15 rev C STEP parts, adds `CS_LINK`, sets 6061-T6 or the mass override, saves the `.SLDPRT` files, and exports and checks the mass properties. |
+| `ExportLinkMassProperties.bas` | Appends one CSV row for the open part (manual route). |
+
+## RebuildRevC: what it automates and what stays manual
+
+Automated (guide sections 1, 5 and 7.1):
+
+1. Opens each per-part STEP file in `CAD/step/revC/` separately: `base`,
+   `link1_waist` … `link7_tool`, `torch`, `actuator_J2` … `actuator_J7`.
+   It never opens `Robot_7DOF_ZeroPose_revC.step`. The bodies are not
+   moved.
+2. Adds a 3D-sketch point `CS_LINK_origin` and a coordinate system
+   `CS_LINK` on that point only, at (0, 0, 300), (0, 0, 650) or
+   (0, 0, 1000) mm as in section 5. It then reads `CS_LINK` back and checks
+   that the origin is right and the axes are parallel to the part axes.
+3. Links 1 to 7: *6061-T6 (SS)*, then it checks that the density is
+   2700 kg/m³. Actuators and torch: *Override mass* only (J2/J3 4.80 kg,
+   J4–J6 0.62 kg, J7 0.40 kg, torch 2.25 kg). CoM and inertia are not
+   overridden.
+4. Saves `<name>.SLDPRT` in the output folder.
+5. Measures each part relative to `CS_LINK` in kg and m (inertia about the
+   CoM, aligned with `CS_LINK`) and compares every value with
+   `CAD/mass_properties.csv`. A part is PASS if the mass is within 0.5 %,
+   the CoM within 0.5 mm, the moments within 1 %, and the products within
+   1 % of the largest moment, with the opposite sign to the CSV (the CSV
+   holds tensor elements). The log names any value that differs. It also
+   flags a CoM z that is off by exactly the `CS_LINK` height and a product
+   whose sign is flipped.
+
+Manual (guide sections 6 and 7.2): reference axes `A_Jk` and points
+`P_Jk`, the assembly and its mates, the TCP and J2 = +30° checks, and
+Interference Detection.
+
+## Run it
+
+1. **Before the first run**, in SolidWorks:
+   - Tools > Options > System Options > Import: uncheck **Enable 3D
+     Interconnect**, so that each STEP opens as an ordinary imported body
+     (`Imported1`). The masses are the same either way, but the guide
+     assumes imported bodies.
+   - Tools > Options > System Options > Default Templates: select **Always
+     use these default document templates**, so that the import does not
+     stop to ask for a part template.
+   - Close all open documents.
+2. Tools > Macro > New. Save it as `CAD\macros\RebuildRevC.swp` in your
+   clone. In that folder the macro finds `CAD\step\revC` on its own.
+3. In the VBA editor: File > Import File > `CAD\macros\RebuildRevC.bas`.
+   Delete the empty `Module1` that SolidWorks created, then save
+   (Ctrl+S) and close the editor.
+4. Tools > Macro > Run > `RebuildRevC.swp` (choose `RebuildRevC.main` if
+   asked).
+5. Confirm the two folders it asks for:
+   - STEP folder, by default `<repo>\CAD\step\revC`;
+   - output folder, by default `<repo>\CAD\solidworks\revC`. This folder is
+     in `.gitignore`.
+
+   If SolidWorks asks to run Import Diagnostics, answer **No**.
+6. It takes one to three minutes. At the end a message shows PASS, CHECK
+   and FAIL counts and the total moving mass (25.73 kg expected).
+
+Output, in the output folder:
+
+| File | Content |
+|---|---|
+| `*.SLDPRT` (15) | The parts, ready for the assembly in guide section 6. |
+| `mass_properties_sw_revC.csv` | 14 rows (no base) in the importer format: SI units, products **as SolidWorks prints them**. |
+| `rebuild_log_revC.txt` | Every step, every measured value, and the PASS/CHECK/FAIL reason per part. |
+
+## If a part is CHECK or FAIL
+
+- A line starting with `MANUAL:` means the macro could not apply that step
+  through the API. For example, older SolidWorks versions have no mass
+  override in the API, or the material name differs in a localized
+  material library. Do that step by hand in the part (the line says what),
+  save it, and run the macro again. It reopens the saved parts instead of
+  re-importing them, so earlier work is kept.
+- If `CS_LINK` is in the wrong place, delete `CS_LINK` and
+  `CS_LINK_origin` from that part and run the macro again.
+- To start over, set `OVERWRITE_PARTS = True` at the top of the module, or
+  delete the output folder.
+- Verify one part by hand once: Tools > Evaluate > Mass Properties,
+  *Report coordinate values relative to* `CS_LINK`, units kg and m, and
+  the second inertia block. It must match the CSV row. If it doesn't, trust
+  the dialog and report it.
+
+## Using the exported CSV
+
+Do **not** overwrite `CAD/mass_properties.csv` with it. That file is the
+reference in the tensor convention. To run the model on the SolidWorks
+values, point the importer at the new file in `matlab/init_robot_params.m`:
+
+```matlab
+params.dynamics.cad.csv_file = fullfile(fileparts(mfilename('fullpath')), ...
+    '..', 'CAD', 'solidworks', 'revC', 'mass_properties_sw_revC.csv');
+params.dynamics.cad.csv_units = 'si';
+params.dynamics.cad.csv_products = 'solidworks';   % flips the signs once
+```
+
+Keep the products exactly as written. Do not flip them by hand as well. If
+the run is a report result, copy the CSV under `CAD/` with a dated name,
+commit it, and change `csv_file` to that path.

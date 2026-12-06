@@ -28,6 +28,9 @@ selection, collision checks, mass-property export, fallback) are in
   per component. With `params.dynamics.source = 'cad'`,
   `matlab/init_robot_params.m` reads it through
   `matlab/import_cad_mass_properties.m`.
+- `macros/RebuildRevC.bas`, a SolidWorks macro that runs Route A of the rev C
+  rebuild (import, CS_LINK, materials, mass export and check); see
+  [`macros/README.md`](macros/README.md).
 - `macros/ExportLinkMassProperties.bas`, an optional SolidWorks macro that
   appends one CSV row for the open part.
 - The completed tables below.
