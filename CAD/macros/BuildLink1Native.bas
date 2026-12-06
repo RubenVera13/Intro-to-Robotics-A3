@@ -220,7 +220,7 @@ End Function
 ' Plane parallel to base at signed distance d (mm) along axis k (1 = Y, 2 = Z).
 ' The offset side is checked and flipped if needed.
 Private Function OffsetPlane(base As Object, ByVal d As Double, ByVal k As Integer) As Object
-    Dim attempt As Integer, feat As Object, pos As Double
+    Dim attempt As Integer, feat As Object, pos As Double, arr As Variant
     For attempt = 0 To 1
         swModel.ClearSelection2 True
         base.Select2 False, 0
@@ -230,7 +230,10 @@ Private Function OffsetPlane(base As Object, ByVal d As Double, ByVal k As Integ
         Set feat = swModel.FeatureByPositionReverse(0)
         If Not feat Is Nothing Then
             If feat.GetTypeName2 = "RefPlane" Then
-                pos = feat.GetSpecificFeature2.Transform.ArrayData(9 + k)
+                ' ArrayData must go into a Variant first: indexing the late-bound
+                ' property directly passes the index as an argument (error 450).
+                arr = feat.GetSpecificFeature2.Transform.ArrayData
+                pos = arr(9 + k)
                 If Abs(pos - d * MM) < 0.000001 Then Set OffsetPlane = feat: Exit Function
                 feat.Select2 False, 0
                 swModel.EditDelete
