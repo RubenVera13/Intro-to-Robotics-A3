@@ -195,12 +195,13 @@ Private Sub ProcessPart(ByVal i As Integer, ByVal stepDir As String, ByVal outDi
     End If
 
     ' Measure and compare
-    If Not Measure(swModel, xf, results(i).Val) Then
+    ReDim meas(0 To 9)
+    If Not Measure(swModel, xf, meas) Then
         Fail i, "mass properties relative to " & CS_NAME & " could not be computed": GoTo Cleanup
     End If
+    For k = 0 To 9: results(i).Vals(k) = meas(k): Next k
     results(i).Done = True
     LogMeasured i
-    Dim diff As String
     diff = CompareWithReference(i)
     If issue <> "" Then diff = issue & IIf(diff = "", "", "; " & diff)
     If diff = "" Then
@@ -426,7 +427,7 @@ End Function
 
 ' ---- Output -------------------------------------------------------------------
 Private Sub WriteCsv(ByVal path As String)
-    Dim f As Integer, i As Integer, k As Integer, line As String, note As String
+    Dim f As Integer, i As Integer, k As Integer, rowText As String, note As String
 
     f = FreeFile
     Open path For Output As #f
@@ -439,9 +440,9 @@ Private Sub WriteCsv(ByVal path As String)
     Print #f, "link,component,mass,com_x,com_y,com_z,Ixx,Iyy,Izz,Iyz,Ixz,Ixy,notes"
     For i = 1 To NPARTS
         If results(i).Done Then
-            line = specs(i).CsvLink & "," & specs(i).Name
+            rowText = specs(i).CsvLink & "," & specs(i).Name
             For k = 0 To 9
-                line = line & "," & Sci(results(i).Vals(k))
+                rowText = rowText & "," & Sci(results(i).Vals(k))
             Next k
             If specs(i).Kind = KIND_LINK Then
                 note = "SW rev C import; " & MAT_NAME
@@ -449,7 +450,7 @@ Private Sub WriteCsv(ByVal path As String)
                 note = "SW rev C import; override mass " & Format(specs(i).Ref(0), "0.00") & " kg"
             End If
             If results(i).Status <> "PASS" Then note = note & "; CHECK against reference (see log)"
-            Print #f, line & "," & note
+            Print #f, rowText & "," & note
         End If
     Next i
     Close #f
@@ -478,9 +479,9 @@ Private Sub LogLine(ByVal s As String)
 End Sub
 
 ' ---- Folders ------------------------------------------------------------------
-Private Function AskFolder(ByVal prompt As String, ByVal def As String) As String
+Private Function AskFolder(ByVal prompt As String, ByVal defaultValue As String) As String
     Dim s As String
-    s = Trim(InputBox(prompt, "RebuildRevC", def))
+    s = Trim(InputBox(prompt, "RebuildRevC", defaultValue))
     Do While Len(s) > 3 And Right(s, 1) = "\"
         s = Left(s, Len(s) - 1)
     Loop
