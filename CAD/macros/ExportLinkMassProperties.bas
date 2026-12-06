@@ -29,7 +29,8 @@ Sub main()
     Dim swMass As SldWorks.MassProperty2
     Dim vCom As Variant, vI As Variant
     Dim linkName As String, compName As String, csvPath As String
-    Dim line As String, f As Integer, isNew As Boolean
+    Dim rowText As String, f As Integer, isNew As Boolean
+    Dim d As Variant, k As Integer
 
     Set swApp = Application.SldWorks
     Set swModel = swApp.ActiveDoc
@@ -50,20 +51,28 @@ Sub main()
         "mass_properties.csv")
     If csvPath = "" Then Exit Sub
 
+    ' IMassProperty2.SetCoordinateSystem fails in some SOLIDWORKS versions
+    ' (2026), so measure in the part frame and shift the CoM by the CS_LINK
+    ' origin. That is exact when CS_LINK's axes are parallel to the part axes.
+    d = swXform.ArrayData                       ' 0..8 rotation, 9..11 origin [m]
+    For k = 0 To 8
+        If Abs(d(k) - IIf(k = 0 Or k = 4 Or k = 8, 1#, 0#)) > 0.000001 Then
+            MsgBox CS_NAME & " axes must be parallel to the part axes " & _
+                   "(create it on a point only, with no axis selections).": Exit Sub
+        End If
+    Next k
+
     Set swMass = swModel.Extension.CreateMassProperty2
     swMass.UseSystemUnits = True               ' kg, m, kg*m^2
     swMass.IncludeHiddenBodiesOrComponents = False
-    If Not swMass.SetCoordinateSystem(swXform) Then
-        MsgBox "Could not set the output coordinate system.": Exit Sub
-    End If
 
     vCom = swMass.CenterOfMass
     ' 0 = swMassPropertyMomentAboutCenterOfMass: about the CoM, aligned with
-    ' the output coordinate system. Order: Lxx Lxy Lxz Lyx Lyy Lyz Lzx Lzy Lzz.
+    ' the output (part) coordinate system. Order: Lxx Lxy Lxz Lyx Lyy Lyz Lzx Lzy Lzz.
     vI = swMass.GetMomentOfInertia(0)
 
-    line = linkName & "," & compName & "," & N(swMass.Mass) & "," & _
-        N(vCom(0)) & "," & N(vCom(1)) & "," & N(vCom(2)) & "," & _
+    rowText = linkName & "," & compName & "," & N(swMass.Mass) & "," & _
+        N(vCom(0) - d(9)) & "," & N(vCom(1) - d(10)) & "," & N(vCom(2) - d(11)) & "," & _
         N(vI(0)) & "," & N(vI(4)) & "," & N(vI(8)) & "," & _
         N(vI(5)) & "," & N(vI(2)) & "," & N(vI(1)) & "," & _
         "SW macro " & Format(Now, "yyyy-mm-dd")
@@ -72,9 +81,9 @@ Sub main()
     f = FreeFile
     Open csvPath For Append As #f
     If isNew Then Print #f, HEADER
-    Print #f, line
+    Print #f, rowText
     Close #f
-    MsgBox "Appended to " & csvPath & vbCrLf & line
+    MsgBox "Appended to " & csvPath & vbCrLf & rowText
 End Sub
 
 Private Function N(ByVal x As Double) As String
