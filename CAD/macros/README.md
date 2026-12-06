@@ -3,6 +3,7 @@
 | Macro | What it does |
 |---|---|
 | `RebuildRevC.bas` | Route A of [`../SOLIDWORKS_REBUILD_revC.md`](../SOLIDWORKS_REBUILD_revC.md) in one run: imports the 15 rev C STEP parts, adds `CS_LINK`, sets 6061-T6 or the mass override, saves the `.SLDPRT` files, and exports and checks the mass properties. |
+| `BuildLink1Native.bas` | Builds `link1_waist.SLDPRT` from native features (no STEP import), checks volume, mass and CoM, and saves it. Use it when the STEP import of link1 comes out heavy. |
 | `ExportLinkMassProperties.bas` | Appends one CSV row for the open part (manual route). |
 
 ## RebuildRevC: what it automates and what stays manual
@@ -117,3 +118,23 @@ params.dynamics.cad.csv_products = 'solidworks';   % flips the signs once
 Keep the products exactly as written. Do not flip them by hand as well. If
 the run is a report result, copy the CSV under `CAD/` with a dated name,
 commit it, and change `csv_file` to that path.
+
+## BuildLink1Native: native link1_waist
+
+SolidWorks 2026 misreads `link1_waist.step`: it fills the clamp-ring bore
+and imports the pocket void as a second body. This macro builds the same
+solid from five boss extrusions instead (guide section 3; figure in
+`CAD/revC/link1_waist_native_rebuild.png` in the project files). Each one
+is a mid-plane extrusion from an offset plane, so no extrude direction can
+be wrong. It checks the cumulative volume after each feature (437.91,
+869.91, 1089.91, 1480.88, 1644.17 cm³), then the mass (4.4393 kg) and the
+CoM (0, 22.91, 148.83) mm, and saves `link1_waist.SLDPRT`.
+
+1. Tools > Macro > New, save as `CAD\macros\BuildLink1Native.swp`.
+   File > Import File > `BuildLink1Native.bas`, delete `Module1`, save.
+2. Run it and accept the output folder (`<repo>\CAD\solidworks\revC`).
+   If `link1_waist.SLDPRT` exists there, it asks before replacing it.
+3. The final message lists each feature's volume against the expected
+   value. If one doesn't match, the macro stops at that feature.
+4. Run `RebuildRevC`. It opens the native part, adds `CS_LINK` and
+   exports the row. The total moving mass should be 25.73 kg.
