@@ -20,10 +20,18 @@ Automated (guide sections 1, 5 and 7.1):
 3. Links 1 to 7: *6061-T6 (SS)*, then it checks that the density is
    2700 kg/m³. Actuators and torch: *Override mass* only (J2/J3 4.80 kg,
    J4–J6 0.62 kg, J7 0.40 kg, torch 2.25 kg). CoM and inertia are not
-   overridden.
+   overridden. The override API differs between versions, so the macro
+   tries `IMassPropertyOverrideOptions` and then the legacy `IMassProperty`,
+   and checks the result. If neither works, the CSV row is still correct:
+   the measured mass and inertia are scaled to the datasheet mass, which is
+   what Override Mass does with CoM and inertia left free. The log then
+   says to set the override by hand, which matters only for the assembly.
 4. Saves `<name>.SLDPRT` in the output folder.
 5. Measures each part relative to `CS_LINK` in kg and m (inertia about the
-   CoM, aligned with `CS_LINK`) and compares every value with
+   CoM, aligned with `CS_LINK`). It measures in the part frame and shifts
+   the CoM by the `CS_LINK` origin, which is exact because step 2 checked
+   that the axes are parallel. `IMassProperty2.SetCoordinateSystem` fails
+   in SOLIDWORKS 2026, so it is not used. It then compares every value with
    `CAD/mass_properties.csv`. A part is PASS if the mass is within 0.5 %,
    the CoM within 0.5 mm, the moments within 1 %, and the products within
    1 % of the largest moment, with the opposite sign to the CSV (the CSV

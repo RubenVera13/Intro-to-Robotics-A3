@@ -16,7 +16,10 @@ Attribute VB_Name = "RebuildRevC"
 '   5. measures the mass properties relative to CS_LINK in kg, m, kg*m^2
 '      (inertia about the CoM, aligned with CS_LINK, products exactly as
 '      SolidWorks prints them) and compares every value with the reference
-'      CAD/mass_properties.csv.
+'      CAD/mass_properties.csv. The values are measured in the part frame and
+'      the CoM is shifted by the CS_LINK origin (CS_LINK axes are checked to
+'      be parallel to the part axes), because IMassProperty2.SetCoordinateSystem
+'      fails in SOLIDWORKS 2026.
 ' At the end it writes mass_properties_sw_revC.csv (importer format,
 ' csv_units = 'si', csv_products = 'solidworks') and rebuild_log_revC.txt.
 '
@@ -39,6 +42,7 @@ Private Const OVERWRITE_PARTS As Boolean = False  ' True: re-import over existin
 Private Const CLOSE_PARTS As Boolean = True       ' close each part after it is done
 Private Const CSV_NAME As String = "mass_properties_sw_revC.csv"
 Private Const LOG_NAME As String = "rebuild_log_revC.txt"
+Private Const NOTE_ASSEMBLY As String = "MANUAL for the assembly only"
 
 ' Comparison tolerances against the reference CSV.
 Private Const TOL_MASS_REL As Double = 0.005      ' 0.5 % of the mass
@@ -190,8 +194,9 @@ Private Sub ProcessPart(ByVal i As Integer, ByVal stepDir As String, ByVal outDi
         issue = ApplyMassOverride(swModel, specs(i).Ref(0))
     End If
     swModel.ForceRebuild3 False
-    If Not swModel.Save3(swSaveAsOptions_Silent, lErr, lWarn) Then
-        LogLine "  WARNING: Save3 returned an error (" & lErr & ")"
+    If Not SavePart(swModel, partPath) Then
+        issue = IIf(issue = "", "", issue & "; ") & _
+                "MANUAL: the part could not be saved; save it by hand (File > Save)"
     End If
 
     ' Measure and compare
@@ -199,10 +204,19 @@ Private Sub ProcessPart(ByVal i As Integer, ByVal stepDir As String, ByVal outDi
     If Not Measure(swModel, xf, meas) Then
         Fail i, "mass properties relative to " & CS_NAME & " could not be computed": GoTo Cleanup
     End If
+    If specs(i).Kind = KIND_OVERRIDE Then ScaleToMass meas, specs(i).Ref(0)
     For k = 0 To 9: results(i).Vals(k) = meas(k): Next k
     results(i).Done = True
     LogMeasured i
     diff = CompareWithReference(i)
+    If diff = "" And Left(issue, Len(NOTE_ASSEMBLY)) = NOTE_ASSEMBLY And _
+            InStr(issue, "could not be saved") = 0 Then
+        ' Values are right; only the stored override in the part is missing.
+        results(i).Status = "PASS"
+        results(i).Detail = "matches the reference; " & issue
+        LogLine "  PASS (" & issue & ")"
+        GoTo Cleanup
+    End If
     If issue <> "" Then diff = issue & IIf(diff = "", "", "; " & diff)
     If diff = "" Then
         results(i).Status = "PASS"
@@ -338,44 +352,151 @@ Private Function ApplyMaterial(swModel As SldWorks.ModelDoc2) As String
 End Function
 
 ' Actuators and torch: Override Mass only. Returns "" or what to fix by hand.
+' The override API differs between SOLIDWORKS versions, so several calls are
+' tried through late binding and the result is checked by measuring the mass:
+'   A. IMassProperty2.GetOverrideOptions -> IMassPropertyOverrideOptions
+'      (SOLIDWORKS 2020 and later);
+'   B. the legacy IMassProperty (ModelDocExtension.CreateMassProperty).
+' If neither takes effect, the exported row is still correct: Measure's
+' caller scales mass and inertia to the datasheet mass, which is exactly what
+' Override Mass does with CoM and inertia left free (uniform density).
 Private Function ApplyMassOverride(swModel As SldWorks.ModelDoc2, ByVal massKg As Double) As String
-    Dim mpLate As Object, mp As SldWorks.MassProperty2, ok As Boolean, errText As String
+    Dim mp2 As Object, opts As Object, mp1 As Object, m As Double, how As String
 
-    ' Late binding: the override members exist only in newer API versions.
-    Set mpLate = swModel.Extension.CreateMassProperty2
+    m = MassNow(swModel)
+    If Abs(m - massKg) <= 0.0001 * massKg Then
+        LogLine "  mass override already in place (" & Format(m, "0.0000") & " kg)"
+        Exit Function
+    End If
+
     On Error Resume Next
-    mpLate.UseSystemUnits = True
-    ok = mpLate.SetOverrideMassValue(massKg, SW_THIS_CONFIGURATION, Empty)
-    mpLate.OverrideMass = True
-    If Err.Number <> 0 Then errText = Err.Description: ok = False
+    ' A. IMassPropertyOverrideOptions
+    Set mp2 = swModel.Extension.CreateMassProperty2
+    Set opts = Nothing
+    Set opts = mp2.GetOverrideOptions
+    If Err.Number = 0 And Not opts Is Nothing Then
+        opts.OverrideMass = True
+        Err.Clear
+        opts.SetOverrideMassValue massKg
+        If Err.Number <> 0 Then Err.Clear: opts.SetOverrideMassValue massKg, SW_THIS_CONFIGURATION, Empty
+        Err.Clear
+        opts.OverrideMass = True
+        mp2.SetOverrideOptions opts           ' commit, where the API has it
+        Err.Clear
+        mp2.Recalculate
+    End If
+    Err.Clear
     On Error GoTo 0
     swModel.ForceRebuild3 False
+    m = MassNow(swModel)
+    how = "IMassPropertyOverrideOptions"
 
-    Set mp = swModel.Extension.CreateMassProperty2
-    mp.UseSystemUnits = True
-    LogLine "  mass override " & Format(massKg, "0.000") & " kg -> measured " & _
-            Format(mp.Mass, "0.0000") & " kg" & IIf(errText = "", "", " (API: " & errText & ")")
-    If Abs(mp.Mass - massKg) > 0.0001 * massKg Then
-        ApplyMassOverride = "MANUAL: Mass Properties > Override Mass Properties > Override mass = " & _
-                            Format(massKg, "0.00") & " kg (CoM and inertia not overridden)"
+    ' B. legacy IMassProperty
+    If Abs(m - massKg) > 0.0001 * massKg Then
+        On Error Resume Next
+        Set mp1 = Nothing
+        Set mp1 = swModel.Extension.CreateMassProperty
+        If Err.Number = 0 And Not mp1 Is Nothing Then
+            mp1.OverrideMass = True
+            Err.Clear
+            mp1.SetOverrideMassValue massKg
+            If Err.Number <> 0 Then Err.Clear: mp1.SetOverrideMassValue massKg, SW_THIS_CONFIGURATION, Empty
+            Err.Clear
+            mp1.OverrideMass = True
+        End If
+        Err.Clear
+        On Error GoTo 0
+        swModel.ForceRebuild3 False
+        m = MassNow(swModel)
+        how = "IMassProperty"
+    End If
+
+    If Abs(m - massKg) <= 0.0001 * massKg Then
+        LogLine "  mass override " & Format(massKg, "0.000") & " kg applied (" & how & ")"
+    Else
+        LogLine "  mass override not applied through the API (part mass " & _
+                Format(m, "0.0000") & " kg); exported row scaled to " & Format(massKg, "0.000") & " kg"
+        ApplyMassOverride = NOTE_ASSEMBLY & " (the CSV row is already scaled): " & _
+                            "Mass Properties > Override Mass Properties > Override mass = " & _
+                            Format(massKg, "0.00") & " kg, CoM and inertia not overridden"
     End If
 End Function
 
-Private Function Measure(swModel As SldWorks.ModelDoc2, xf As SldWorks.MathTransform, _
-                         v() As Double) As Boolean
-    Dim mp As SldWorks.MassProperty2, vCom As Variant, vI As Variant
-
+Private Function MassNow(swModel As SldWorks.ModelDoc2) As Double
+    Dim mp As SldWorks.MassProperty2
     Set mp = swModel.Extension.CreateMassProperty2
     If mp Is Nothing Then Exit Function
+    mp.UseSystemUnits = True
+    MassNow = mp.Mass
+End Function
+
+' Uniform scaling to the target mass: CoM unchanged, inertia x (target/mass).
+' Equivalent to Override Mass with CoM and inertia left free.
+Private Sub ScaleToMass(v() As Double, ByVal massKg As Double)
+    Dim f As Double, k As Integer
+    If v(0) <= 0 Then Exit Sub
+    If Abs(v(0) - massKg) <= 0.0001 * massKg Then Exit Sub
+    f = massKg / v(0)
+    v(0) = massKg
+    For k = 4 To 9
+        v(k) = v(k) * f
+    Next k
+End Sub
+
+' Saves the part in place and checks that the file on disk changed.
+Private Function SavePart(swModel As SldWorks.ModelDoc2, ByVal partPath As String) As Boolean
+    Dim before As Date, lErr As Long, lWarn As Long, ok As Boolean
+
+    On Error Resume Next
+    before = FileDateTime(partPath)
+    On Error GoTo 0
+    If swModel.IsOpenedReadOnly Then
+        LogLine "  WARNING: the part is open read-only (is it open elsewhere?)"
+    End If
+    ok = swModel.Save3(swSaveAsOptions_Silent, lErr, lWarn)
+    If Not ok Then
+        LogLine "  Save3 returned False (errors " & lErr & ", warnings " & lWarn & "); trying SaveAs"
+        ok = swModel.Extension.SaveAs(partPath, swSaveAsCurrentVersion, _
+                                      swSaveAsOptions_Silent, Nothing, lErr, lWarn)
+        If Not ok Then
+            LogLine "  SaveAs returned False (errors " & lErr & ", warnings " & lWarn & ")"
+        End If
+    End If
+    On Error Resume Next
+    If FileDateTime(partPath) <> before Then ok = True
+    On Error GoTo 0
+    If ok Then LogLine "  saved"
+    SavePart = ok
+End Function
+
+' Mass properties relative to CS_LINK, SI units.
+' IMassProperty2.SetCoordinateSystem fails in some SOLIDWORKS versions, so
+' the values are measured in the part frame and shifted: EnsureCsLink has
+' already checked that CS_LINK's axes are parallel to the part axes, so the
+' inertia about the CoM aligned with CS_LINK equals the one aligned with the
+' part axes, and only the CoM moves by the CS_LINK origin.
+Private Function Measure(swModel As SldWorks.ModelDoc2, xf As SldWorks.MathTransform, _
+                         v() As Double) As Boolean
+    Dim mp As SldWorks.MassProperty2, mpLate As Object
+    Dim vCom As Variant, vI As Variant, d As Variant
+
+    Set mp = swModel.Extension.CreateMassProperty2
+    If mp Is Nothing Then LogLine "  CreateMassProperty2 returned Nothing": Exit Function
     mp.UseSystemUnits = True                  ' kg, m, kg*m^2
     mp.IncludeHiddenBodiesOrComponents = False
-    If Not mp.SetCoordinateSystem(xf) Then Exit Function
-    vCom = mp.CenterOfMass
-    ' 0 = about the CoM, aligned with the output coordinate system.
+    Set mpLate = mp
+    On Error Resume Next
+    mpLate.Recalculate
+    On Error GoTo 0
+    If mp.Mass <= 0 Then LogLine "  mass is zero (rebuild errors?)": Exit Function
+
+    vCom = mp.CenterOfMass                    ' part frame
+    ' 0 = about the CoM, aligned with the output (here: part) coordinate system.
     ' Order: Lxx Lxy Lxz Lyx Lyy Lyz Lzx Lzy Lzz (as SolidWorks prints them).
     vI = mp.GetMomentOfInertia(0)
+    d = xf.ArrayData                          ' 9..11: CS_LINK origin [m]
     v(0) = mp.Mass
-    v(1) = vCom(0): v(2) = vCom(1): v(3) = vCom(2)
+    v(1) = vCom(0) - d(9): v(2) = vCom(1) - d(10): v(3) = vCom(2) - d(11)
     v(4) = vI(0): v(5) = vI(4): v(6) = vI(8)  ' Lxx Lyy Lzz
     v(7) = vI(5): v(8) = vI(2): v(9) = vI(1)  ' Lyz Lxz Lxy
     Measure = True
