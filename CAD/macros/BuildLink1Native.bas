@@ -5,16 +5,18 @@ Attribute VB_Name = "BuildLink1Native"
 '
 ' Geometry: CAD/SOLIDWORKS_REBUILD_revC.md section 3 (mm, global zero pose,
 ' part origin = robot base origin, model Z = robot vertical axis). The same
-' solid is built from five boss extrusions, each MID-PLANE from an offset
-' reference plane, so no extrude direction can go the wrong way:
-'   1. turntable          circle r 88,                 z 62 -> 80
-'   2. pedestal walls     rect (-50,5)-(50,105) minus
-'                         rect (-40,15)-(40,95),        z 80 -> 200
-'      (= pedestal with the pocket cut; the pocket stays a closed void)
-'   3. pedestal top       rect (-50,5)-(50,105),        z 200 -> 222
-'   4. column             circles r 60 and r 50,        z 80 -> 210
-'   5. clamp ring         circles r 88 and r 78 about the J2 axis
-'                         (0, y, 300),                  y 5 -> 40
+' solid is built from boss extrusions, each MID-PLANE from an offset
+' reference plane (so no extrude direction can go the wrong way) and each
+' from ONE closed contour (nested profiles failed on SOLIDWORKS 2026):
+'   1. turntable          circle r 88,                       z 62 -> 80
+'   2. pedestal walls     four rectangles around the pocket
+'                         (-50..-40 | 40..50) x (5..105), (-40..40) x (5..15 | 95..105),
+'                                                            z 80 -> 200
+'   3. pedestal top       rect (-50,5)-(50,105),              z 200 -> 222
+'      (2 + 3 = pedestal with the pocket cut; the pocket stays a closed void)
+'   4. column             two half-annuli r 60 / r 50,       z 80 -> 210
+'   5. clamp ring         two half-annuli r 88 / r 78 about the J2 axis
+'                         (0, y, 300),                        y 5 -> 40
 ' Sketch points are converted from model to sketch coordinates with the
 ' sketch's own transform, so plane orientation conventions do not matter.
 ' After each feature the cumulative volume is checked against the Open
@@ -86,17 +88,24 @@ Sub main()
 
     swModel.SketchManager.AddToDB = True
     ok = True
+    ' Every extrusion uses ONE closed contour (no nested profiles): on
+    ' SOLIDWORKS 2026 the two-rectangle pedestal profile failed to extrude.
+    ' Rectangles are drawn as four lines, rings as two half-annuli.
     ' 1. turntable, z 62..80
     If ok Then ok = ZBoss("1 turntable", planeZ, 71, 18, Array("C", 0, 0, 88), 437.91)
-    ' 2. pedestal walls (pedestal minus pocket), z 80..200
-    If ok Then ok = ZBoss("2 pedestal walls", planeZ, 140, 120, _
-                          Array("R", -50, 5, 50, 105, "R", -40, 15, 40, 95), 869.91)
-    ' 3. pedestal top, z 200..222
+    ' 2. pedestal walls around the pocket, z 80..200 (four walls)
+    If ok Then ok = ZBoss("2a wall -X", planeZ, 140, 120, Array("R", -50, 5, -40, 105), 557.91)
+    If ok Then ok = ZBoss("2b wall +X", planeZ, 140, 120, Array("R", 40, 5, 50, 105), 677.91)
+    If ok Then ok = ZBoss("2c wall front", planeZ, 140, 120, Array("R", -40, 5, 40, 15), 773.91)
+    If ok Then ok = ZBoss("2d wall back", planeZ, 140, 120, Array("R", -40, 95, 40, 105), 869.91)
+    ' 3. pedestal top, z 200..222 (closes the pocket)
     If ok Then ok = ZBoss("3 pedestal top", planeZ, 211, 22, Array("R", -50, 5, 50, 105), 1089.91)
-    ' 4. column tube, z 80..210
-    If ok Then ok = ZBoss("4 column", planeZ, 145, 130, Array("C", 0, 0, 60, "C", 0, 0, 50), 1480.88)
-    ' 5. clamp ring about the J2 axis, y 5..40 (plane y = 22.5)
-    If ok Then ok = YRing("5 clamp ring", planeY, 22.5, 35, 300, 88, 78, 1644.17)
+    ' 4. column tube r 60/50, z 80..210, as two half-annuli (y >= 0, y <= 0)
+    If ok Then ok = ZBoss("4a column +Y half", planeZ, 145, 130, Array("H", 60, 50, 1), -1)
+    If ok Then ok = ZBoss("4b column -Y half", planeZ, 145, 130, Array("H", 60, 50, -1), 1480.88)
+    ' 5. clamp ring r 88/78 about the J2 axis (0, y, 300), y 5..40, two halves
+    If ok Then ok = YRing("5a clamp ring upper", planeY, 22.5, 35, 300, 88, 78, 1, -1)
+    If ok Then ok = YRing("5b clamp ring lower", planeY, 22.5, 35, 300, 88, 78, -1, 1644.17)
     swModel.SketchManager.AddToDB = False
     If Not ok Then
         MsgBox "Stopped: a feature did not come out as expected." & vbCrLf & vbCrLf & report, vbCritical
@@ -142,40 +151,69 @@ End Sub
 ' mid-plane extrusion of depth (mm). shapes: "C", xc, yc, r | "R", x1, y1, x2, y2.
 Private Function ZBoss(ByVal tag As String, base As Object, ByVal zMid As Double, _
                        ByVal depth As Double, shapes As Variant, ByVal volRef As Double) As Boolean
-    Dim pl As Object, i As Integer, p1 As Variant, p2 As Variant
+    Dim pl As Object, i As Integer, p1 As Variant, ro As Double, ri As Double, sd As Double
     Set pl = OffsetPlane(base, zMid, 2)
     If pl Is Nothing Then report = report & vbCrLf & tag & ": reference plane failed": Exit Function
     If Not OpenSketch(pl) Then report = report & vbCrLf & tag & ": sketch failed": Exit Function
     i = LBound(shapes)
     Do While i <= UBound(shapes)
-        If shapes(i) = "C" Then
+        Select Case shapes(i)
+        Case "C"                                  ' circle xc, yc, r
             p1 = ToSketch(shapes(i + 1), shapes(i + 2), zMid)
             swModel.SketchManager.CreateCircleByRadius p1(0), p1(1), 0#, shapes(i + 3) * MM
             i = i + 4
-        Else
-            p1 = ToSketch(shapes(i + 1), shapes(i + 2), zMid)
-            p2 = ToSketch(shapes(i + 3), shapes(i + 4), zMid)
-            swModel.SketchManager.CreateCornerRectangle p1(0), p1(1), 0#, p2(0), p2(1), 0#
+        Case "R"                                  ' rectangle x1, y1, x2, y2 as 4 lines
+            LineM shapes(i + 1), shapes(i + 2), zMid, shapes(i + 3), shapes(i + 2), zMid
+            LineM shapes(i + 3), shapes(i + 2), zMid, shapes(i + 3), shapes(i + 4), zMid
+            LineM shapes(i + 3), shapes(i + 4), zMid, shapes(i + 1), shapes(i + 4), zMid
+            LineM shapes(i + 1), shapes(i + 4), zMid, shapes(i + 1), shapes(i + 2), zMid
             i = i + 5
-        End If
+        Case "H"                                  ' half annulus ro, ri, side (+1: y >= 0)
+            ro = shapes(i + 1): ri = shapes(i + 2): sd = shapes(i + 3)
+            ArcM ro, 0, zMid, -ro, 0, zMid, 0, sd * ro, zMid
+            LineM -ro, 0, zMid, -ri, 0, zMid
+            ArcM -ri, 0, zMid, ri, 0, zMid, 0, sd * ri, zMid
+            LineM ri, 0, zMid, ro, 0, zMid
+            i = i + 4
+        End Select
     Loop
     ZBoss = ExtrudeMid(tag, depth, volRef)
 End Function
 
-' Tube along Y about the axis (0, y, zAxis): circles ro, ri on a plane
-' parallel to the Top Plane at yMid, mid-plane extrusion of depth.
+' Half of a tube along Y about the axis (0, y, zAxis): half-annulus ro/ri on a
+' plane parallel to the Top Plane at yMid (side +1: z >= zAxis), mid-plane
+' extrusion of depth.
 Private Function YRing(ByVal tag As String, base As Object, ByVal yMid As Double, ByVal depth As Double, _
                        ByVal zAxis As Double, ByVal ro As Double, ByVal ri As Double, _
-                       ByVal volRef As Double) As Boolean
-    Dim pl As Object, p As Variant
+                       ByVal sd As Double, ByVal volRef As Double) As Boolean
+    Dim pl As Object
     Set pl = OffsetPlane(base, yMid, 1)
     If pl Is Nothing Then report = report & vbCrLf & tag & ": reference plane failed": Exit Function
     If Not OpenSketch(pl) Then report = report & vbCrLf & tag & ": sketch failed": Exit Function
-    p = ToSketchXYZ(0, yMid, zAxis)
-    swModel.SketchManager.CreateCircleByRadius p(0), p(1), 0#, ro * MM
-    swModel.SketchManager.CreateCircleByRadius p(0), p(1), 0#, ri * MM
+    ArcM ro, yMid, zAxis, -ro, yMid, zAxis, 0, yMid, zAxis + sd * ro
+    LineM -ro, yMid, zAxis, -ri, yMid, zAxis
+    ArcM -ri, yMid, zAxis, ri, yMid, zAxis, 0, yMid, zAxis + sd * ri
+    LineM ri, yMid, zAxis, ro, yMid, zAxis
     YRing = ExtrudeMid(tag, depth, volRef)
 End Function
+
+' Sketch line between two model points (mm).
+Private Sub LineM(ByVal x1 As Double, ByVal y1 As Double, ByVal z1 As Double, _
+                  ByVal x2 As Double, ByVal y2 As Double, ByVal z2 As Double)
+    Dim a As Variant, b As Variant
+    a = ToSketchXYZ(x1, y1, z1): b = ToSketchXYZ(x2, y2, z2)
+    swModel.SketchManager.CreateLine a(0), a(1), 0#, b(0), b(1), 0#
+End Sub
+
+' Sketch arc through start, end and a point on the arc (model points, mm).
+' Three points fix the arc whatever the sketch orientation.
+Private Sub ArcM(ByVal x1 As Double, ByVal y1 As Double, ByVal z1 As Double, _
+                 ByVal x2 As Double, ByVal y2 As Double, ByVal z2 As Double, _
+                 ByVal x3 As Double, ByVal y3 As Double, ByVal z3 As Double)
+    Dim a As Variant, b As Variant, c As Variant
+    a = ToSketchXYZ(x1, y1, z1): b = ToSketchXYZ(x2, y2, z2): c = ToSketchXYZ(x3, y3, z3)
+    swModel.SketchManager.Create3PointArc a(0), a(1), 0#, b(0), b(1), 0#, c(0), c(1), 0#
+End Sub
 
 Private Function OpenSketch(pl As Object) As Boolean
     swModel.ClearSelection2 True
@@ -203,8 +241,16 @@ Private Function ExtrudeMid(ByVal tag As String, ByVal depth As Double, ByVal vo
     End If
     On Error GoTo 0
     swModel.ClearSelection2 True
-    If f Is Nothing Then report = report & vbCrLf & tag & ": extrusion failed": Exit Function
+    If f Is Nothing Then
+        report = report & vbCrLf & tag & ": extrusion failed (sketch " & skFeat.Name & ")"
+        Exit Function
+    End If
     v = VolumeCm3()
+    If volRef < 0 Then
+        report = report & vbCrLf & tag & ": " & Format(v, "0.00") & " cm^3"
+        ExtrudeMid = True
+        Exit Function
+    End If
     report = report & vbCrLf & tag & ": " & Format(v, "0.00") & " cm^3 (expected " & Format(volRef, "0.00") & ")"
     ExtrudeMid = Abs(v - volRef) <= TOL_CM3
 End Function

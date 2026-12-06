@@ -123,11 +123,13 @@ commit it, and change `csv_file` to that path.
 
 SolidWorks 2026 misreads `link1_waist.step`: it fills the clamp-ring bore
 and imports the pocket void as a second body. This macro builds the same
-solid from five boss extrusions instead (guide section 3; figure in
+solid from native boss extrusions instead (guide section 3; figure in
 `CAD/revC/link1_waist_native_rebuild.png` in the project files). Each one
-is a mid-plane extrusion from an offset plane, so no extrude direction can
-be wrong. It checks the cumulative volume after each feature (437.91,
-869.91, 1089.91, 1480.88, 1644.17 cm³), then the mass (4.4393 kg) and the
+is a mid-plane extrusion of a single closed contour from an offset plane,
+so no extrude direction can be wrong. The pedestal walls are four
+rectangles, and the column and clamp ring are each two half-annuli. It
+checks the cumulative volume after each feature (437.91, 869.91 after the
+walls, 1089.91, 1480.88, 1644.17 cm³), then the mass (4.4393 kg) and the
 CoM (0, 22.91, 148.83) mm, and saves `link1_waist.SLDPRT`.
 
 1. Tools > Macro > New, save as `CAD\macros\BuildLink1Native.swp`.
