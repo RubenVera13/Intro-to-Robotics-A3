@@ -21,6 +21,12 @@ interference check (sections 5 to 7).
 
 ## 1. Route A: open the STEP files
 
+**Automated option:** `CAD/macros/RebuildRevC.bas` does steps 1, 2 and 4
+below, section 5 (CS_LINK, material, mass overrides) and the mass check in
+section 7.1 in one run. It writes the `.SLDPRT` files, a CSV in the importer
+format (`csv_products = 'solidworks'`) and a log with PASS/CHECK per part.
+See [`macros/README.md`](macros/README.md). Then continue with section 6.
+
 1. File > Open, file type *STEP AP203/214/242*. Open each file in
    `CAD/step/revC/` **separately**: `base.step`, `link1_waist.step` …
    `link7_tool.step`, `torch.step` and `actuator_J2.step` …

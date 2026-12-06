@@ -21,3 +21,10 @@ results/run_all_log.txt
 
 # Python bytecode
 __pycache__/
+
+# SolidWorks native files and macro output (CAD/macros/RebuildRevC.bas)
+CAD/solidworks/
+*.SLDPRT
+*.SLDASM
+*.SLDDRW
+~$*

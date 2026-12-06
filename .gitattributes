@@ -1,0 +1,2 @@
+# VBA editor imports .bas modules reliably only with CRLF line endings
+*.bas text eol=crlf
