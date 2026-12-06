@@ -443,30 +443,49 @@ Private Sub ScaleToMass(v() As Double, ByVal massKg As Double)
     Next k
 End Sub
 
-' Saves the part in place and checks that the file on disk changed.
+' Saves the part in place. Success is judged by the file on disk: in
+' SOLIDWORKS 2026 Save3 returns False with error 0 although it does write
+' the file (CS_LINK added in one run was present in the next).
 Private Function SavePart(swModel As SldWorks.ModelDoc2, ByVal partPath As String) As Boolean
-    Dim before As Date, lErr As Long, lWarn As Long, ok As Boolean
+    Dim before As Date, lErr As Long, lWarn As Long, ok As Boolean, t As Single
 
     On Error Resume Next
     before = FileDateTime(partPath)
     On Error GoTo 0
+    ' FileDateTime has 1 s resolution: if the file was written in the last
+    ' 2 s (fresh import), wait so that a new write is visible.
+    If DateDiff("s", before, Now) < 2 Then
+        t = Timer
+        Do While Abs(Timer - t) < 2.1
+            DoEvents
+        Loop
+    End If
     If swModel.IsOpenedReadOnly Then
         LogLine "  WARNING: the part is open read-only (is it open elsewhere?)"
     End If
     ok = swModel.Save3(swSaveAsOptions_Silent, lErr, lWarn)
-    If Not ok Then
-        LogLine "  Save3 returned False (errors " & lErr & ", warnings " & lWarn & "); trying SaveAs"
-        ok = swModel.Extension.SaveAs(partPath, swSaveAsCurrentVersion, _
-                                      swSaveAsOptions_Silent, Nothing, lErr, lWarn)
-        If Not ok Then
-            LogLine "  SaveAs returned False (errors " & lErr & ", warnings " & lWarn & ")"
-        End If
+    If FileChanged(partPath, before) Then
+        LogLine "  saved (file updated on disk" & IIf(ok, "", "; Save3 returned False, errors " & _
+                lErr & ", warnings " & lWarn) & ")"
+        SavePart = True
+        Exit Function
     End If
+    LogLine "  Save3 did not update the file (returned " & ok & ", errors " & lErr & _
+            ", warnings " & lWarn & "); trying SaveAs"
+    ok = swModel.Extension.SaveAs(partPath, swSaveAsCurrentVersion, _
+                                  swSaveAsOptions_Silent, Nothing, lErr, lWarn)
+    If FileChanged(partPath, before) Then
+        LogLine "  saved with SaveAs (file updated on disk)"
+        SavePart = True
+    Else
+        LogLine "  NOT saved: the file on disk did not change (SaveAs returned " & ok & _
+                ", errors " & lErr & ", warnings " & lWarn & ")"
+    End If
+End Function
+
+Private Function FileChanged(ByVal path As String, ByVal before As Date) As Boolean
     On Error Resume Next
-    If FileDateTime(partPath) <> before Then ok = True
-    On Error GoTo 0
-    If ok Then LogLine "  saved"
-    SavePart = ok
+    FileChanged = (FileDateTime(path) <> before)
 End Function
 
 ' Mass properties relative to CS_LINK, SI units.

@@ -88,6 +88,12 @@ Output, in the output folder:
   re-importing them, so earlier work is kept.
 - If `CS_LINK` is in the wrong place, delete `CS_LINK` and
   `CS_LINK_origin` from that part and run the macro again.
+- A part that is much too heavy, with a CoM that is off as well, usually
+  means SolidWorks read an invalid STEP B-rep and filled holes or voids.
+  Check the file with `python CAD/reference_model/check_step.py` (Open
+  CASCADE validity check), and regenerate it with `build_reference_cad.py`,
+  which checks every file after writing it. Then delete that `.SLDPRT` and
+  run the macro again. This happened to `link1_waist` until 2026-12-06.
 - To start over, set `OVERWRITE_PARTS = True` at the top of the module, or
   delete the output folder.
 - Verify one part by hand once: Tools > Evaluate > Mass Properties,

@@ -33,6 +33,9 @@ from OCP.BRepAlgoAPI import BRepAlgoAPI_Fuse, BRepAlgoAPI_Cut
 from OCP.BRepBuilderAPI import BRepBuilderAPI_Transform
 from OCP.STEPControl import STEPControl_Writer, STEPControl_AsIs
 from OCP.Interface import Interface_Static
+from OCP.STEPControl import STEPControl_Reader
+from OCP.BRepCheck import BRepCheck_Analyzer
+from OCP.ShapeUpgrade import ShapeUpgrade_UnifySameDomain
 
 W = 1000.0          # wrist center height
 X, Y, Z = (1, 0, 0), (0, 1, 0), (0, 0, 1)
@@ -160,9 +163,36 @@ def build():
 LINK_OF = {'base': 'base', 'torch': 'link7_tool',
            **{n: l for n, (l, _) in actuators().items()}}
 
-def write_step(shape, path):
+def clean(shape):
+    """Merge coplanar/co-cylindrical faces left by the booleans.
+
+    Without this, link1_waist (several fused bodies plus an enclosed pocket
+    void) is valid in memory but reads back from STEP as an invalid B-rep,
+    and SolidWorks 2026 then imported it 3.3 kg too heavy (2026-12-06).
+    """
+    u = ShapeUpgrade_UnifySameDomain(shape, True, True, True)
+    u.Build()
+    return u.Shape()
+
+def _write(shape, path):
     Interface_Static.SetCVal_s('write.step.unit', 'MM')
     w = STEPControl_Writer(); w.Transfer(shape, STEPControl_AsIs); w.Write(path)
+    r = STEPControl_Reader(); r.ReadFile(path); r.TransferRoots()
+    return BRepCheck_Analyzer(r.OneShape()).IsValid()
+
+def write_step(shape, path):
+    """Write a STEP file and check the B-rep that other CAD systems read back.
+
+    If the round trip is invalid, merge same-domain faces and write again.
+    That is what fixes link1_waist; other parts are written unchanged.
+    """
+    if _write(shape, path):
+        return shape
+    shape = clean(shape)
+    if not _write(shape, path):
+        raise RuntimeError('invalid B-rep after STEP round trip: ' + path)
+    print('  cleaned faces of', os.path.basename(path))
+    return shape
 
 if __name__ == '__main__':
     out = sys.argv[1] if len(sys.argv) > 1 else '.'
@@ -178,6 +208,8 @@ if __name__ == '__main__':
     from OCP.BRep import BRep_Builder
     comp = TopoDS_Compound(); b = BRep_Builder(); b.MakeCompound(comp)
     for name, s in parts.items():
-        write_step(s, os.path.join(out, name + '.step')); b.Add(comp, s)
-    write_step(comp, os.path.join(out, 'Robot_7DOF_ZeroPose_revC.step'))
+        s = write_step(s, os.path.join(out, name + '.step')); b.Add(comp, s)
+    Interface_Static.SetCVal_s('write.step.unit', 'MM')
+    w = STEPControl_Writer(); w.Transfer(comp, STEPControl_AsIs)
+    w.Write(os.path.join(out, 'Robot_7DOF_ZeroPose_revC.step'))
     print('wrote', len(parts), 'parts to', out)
