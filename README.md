@@ -9,6 +9,24 @@ Build a seven-axis robot model, trace plus, circle, and star paths above a flat 
 
 This is an academic robot simulation. The current model represents the torch path and rigid-body kinematics; it does not simulate an arc, heat transfer, weld deposition, or a specific commercial robot.
 
+![CAD revision C in a weld pose (front, side and isometric views)](CAD/reference_model/revC_weld_pose.png)
+
+*CAD revision C (conceptual structure with the selected FHA-C actuators) at a pose taken from the weld path. Units: mm.*
+
+## Repository layout
+
+```text
+run_all.m            One command: environment record, all tests, pipeline, Week 3 analysis
+matlab/              Parameters (init_robot_params.m), kinematics, IK, dynamics, analysis
+simulink/            Generated Simscape Multibody model (welding_robot.slx) and its notes
+tests/               Four test scripts (core, dynamics, course model, Week 3 analysis)
+CAD/                 CAD documentation, mass-property CSV files, SolidWorks macros
+  step/revC/         Current CAD revision (per-link and assembly STEP files)
+  step/, step/revB/  Earlier revisions, kept for traceability
+  reference_model/   Python scripts that build and check the reference CAD, and renders
+results/             Output of run_all.m (regenerated; not committed except .gitkeep)
+```
+
 ## Current status
 
 The full pipeline runs end to end:
@@ -50,7 +68,7 @@ The kinematic model uses seven single-axis revolute joints:
 
 `tests/run_model_tests.m` checks that this table gives the same tip pose as the chain in `forward_kinematics_tip.m`. If the CAD changes the joint layout (an offset off the link Z axis), `dh_table` is left empty and the table must be re-derived.
 
-The torch tip is a fixed frame 0.15 m beyond the seventh joint. The link dimensions are provisional values, not CAD measurements. The joint limits (`params.robot.joint_limits_deg`) are starting values typical of this layout, still to be confirmed against the CAD assembly. The workpiece sits at x = 0.45 m, so the path uses at most about 77% of the arm's reach. The wrist joints are modeled as individual revolute axes, not Simscape Universal Joint blocks.
+The torch tip is a fixed frame 0.15 m beyond the seventh joint. The link lengths are the kinematic values that CAD revisions B and C were built on. The joint limits (`params.robot.joint_limits_deg`: waist ±170°, shoulder −90…110°, elbow −10…150°, twist ±180°, wrist inboard −40…120°, wrist outboard ±60°, tool roll ±180°) were confirmed by single-joint sweeps without interference, both in the reference CAD and in the SolidWorks assembly (`CAD/VALIDATION_SOLIDWORKS_revC.md`). The workpiece sits at x = 0.45 m, so the path uses at most about 77% of the arm's reach. The wrist joints are modeled as individual revolute axes, not Simscape Universal Joint blocks.
 
 ## Run the simulation
 
@@ -124,7 +142,7 @@ The thresholds are in `params.checks` (`model_identity_tol_*`, `velocity_map_tol
 - `matlab/build_welding_robot.m` — creates the seven-revolute `rigidBodyTree` from those parameters.
 - `matlab/generate_welding_ik.m` — generates the path, solves IK, records per-sample errors, and plots results.
 - `matlab/run_simulation.m` — project entry point; runs IK, verification, MATLAB and Simscape dynamics, and saves results.
-- `matlab/import_cad_mass_properties.m` — reads and checks `CAD/mass_properties.csv` (SolidWorks export) for `source = 'cad'`.
+- `matlab/import_cad_mass_properties.m` — reads and checks the CAD mass-property CSV (currently `CAD/mass_properties_solidworks_revC.csv`) for `source = 'cad'`.
 - `matlab/link_mass_properties.m` — per-link mass, CoM, and inertia (placeholder parts, or CAD values).
 - `matlab/compute_joint_torques.m` — joint torques from `inverseDynamics` (total and gravity-only).
 - `matlab/build_simscape_model.m` — generates `simulink/welding_robot.slx` from the parameters.
@@ -146,15 +164,26 @@ The thresholds are in `params.checks` (`model_identity_tol_*`, `velocity_map_tol
 - `tests/run_core_tests.m` — tests for the geometric helpers (core MATLAB only).
 - `tests/run_dynamics_tests.m` — tests of mass properties and hand-calculated torques.
 
-All lengths use metres, angles use radians, and time uses seconds. Before making physical torque claims, replace provisional dimensions and joint bounds with the agreed CAD model and add mass, center-of-mass, and inertia data for each link.
+All lengths use metres, angles use radians, and time uses seconds.
 
-## Verification still needed
+## Verification status
 
-- Confirm the seven-axis definition and frame conventions against the team CAD/DH model.
-- Confirm the joint limits in the CAD assembly and re-run the IK checks (`check_ik_result.m`). With the starting limits, the elbow is the tightest joint: up to 124° of its 150° limit.
-- Add robot and torch collision geometry before claiming link-level collision avoidance; the current lift only raises the TCP above the workpiece plane.
-- Replace the placeholder mass properties with CAD values (`CAD/README.md`), then re-run and confirm `compare_torques` still passes.
-- Record the MATLAB release and toolbox versions used for the final reproducibility run.
+| Item | Status | Evidence |
+|---|---|---|
+| Frames and DH table vs. kinematic chain | Done | `tests/run_model_tests.m`, `course_analysis.m` |
+| Joint limits confirmed in CAD | Done (single-joint sweeps; coupled limits not used by the path) | `CAD/VALIDATION_SOLIDWORKS_revC.md`, `CAD/GEOMETRY_CHANGES_revC.md` |
+| Mass properties from CAD | Done (SolidWorks rev. C, 25.73 kg moving mass, matches the reference CAD) | `CAD/VALIDATION_SOLIDWORKS_revC.md` |
+| Simscape vs. MATLAB torques | Done (agreement to about 1e-11 N·m) | `compare_torques.m` |
+| Link and torch collisions along the path | Done (primitive solids vs. workpiece, table, floor; self-collision screen) | `check_path_collisions.m` |
+| MATLAB and toolbox versions recorded | Written by every `run_all.m` run | `results/environment.txt` |
+| Final reproducibility run on a clean checkout | To do after the code freeze | `run_all.m` |
+
+## Known limitations
+
+- The model's tool offset is 0.15 m with a 2.25 kg tool package; the real torch is about 0.45 m long. With the tool modelled as a 0.45 m rod, J4–J6 fall just under the 1.5 sizing margin (see "Week 3 analysis").
+- The table under the workpiece plate is assumed, not part of the CAD; the collision solids are slightly conservative.
+- The CAD is conceptual geometry for mass properties and clearances, not a manufacturing design.
+- No arc, heat transfer or weld deposition is modelled.
 
 ## Team roles
 
