@@ -191,11 +191,11 @@ The five members worked in one shared development environment, so every commit w
 
 | Role | Responsibility | Main files |
 |---|---|---|
-| **Member 1:** Mechanical design and model parameters | CAD revisions A–C, SolidWorks rebuild and assembly, joint-limit and interference checks, mass properties, actuator selection | `CAD/`, `matlab/init_robot_params.m`, `matlab/import_cad_mass_properties.m`, `matlab/link_mass_properties.m` |
-| **Member 2:** Simscape assembly and environment | Generated Simscape Multibody model, frame alignment, simulation inputs and outputs, Mechanics Explorer animation | `matlab/build_simscape_model.m`, `matlab/run_simscape_dynamics.m`, `simulink/` |
-| **Member 3:** Trajectory generation and inverse kinematics | Plus, circle and star weld paths, reach check, sequential IK, smoothing and derivatives, IK pass/fail checks | `matlab/generate_welding_ik.m`, `matlab/check_path_reachability.m`, `matlab/compute_joint_derivatives.m`, `matlab/check_ik_result.m` |
-| **Member 4:** Inverse dynamics and torque analysis | MATLAB and own Newton–Euler torques, Lagrange formulation, gravity/motion split, Week 3 sensitivity studies, motor sizing | `matlab/compute_joint_torques.m`, `matlab/rne_torques.m`, `matlab/mass_matrix_lagrange.m`, `matlab/torque_analysis.m`, `matlab/check_actuator_sizing.m` |
-| **Member 5:** Verification, visualization and documentation | Simscape vs. MATLAB comparison, DH/Jacobian course checks, collision checks, tests, `run_all.m`, plots, README and report | `matlab/compare_torques.m`, `matlab/course_analysis.m`, `matlab/check_path_collisions.m`, `tests/`, `run_all.m`, documentation |
+| **Emmanuel Acosta:** Mechanical design and model parameters | CAD revisions A–C, SolidWorks rebuild and assembly, joint-limit and interference checks, mass properties, actuator selection | `CAD/`, `matlab/init_robot_params.m`, `matlab/import_cad_mass_properties.m`, `matlab/link_mass_properties.m` |
+| **Mauricio Olmedo:** Simscape assembly and environment | Generated Simscape Multibody model, frame alignment, simulation inputs and outputs, Mechanics Explorer animation | `matlab/build_simscape_model.m`, `matlab/run_simscape_dynamics.m`, `simulink/` |
+| **Rafael Pereira:** Trajectory generation and inverse kinematics | Plus, circle and star weld paths, reach check, sequential IK, smoothing and derivatives, IK pass/fail checks | `matlab/generate_welding_ik.m`, `matlab/check_path_reachability.m`, `matlab/compute_joint_derivatives.m`, `matlab/check_ik_result.m` |
+| **Ruben Vera:** Inverse dynamics and torque analysis | MATLAB and own Newton–Euler torques, Lagrange formulation, gravity/motion split, Week 3 sensitivity studies, motor sizing | `matlab/compute_joint_torques.m`, `matlab/rne_torques.m`, `matlab/mass_matrix_lagrange.m`, `matlab/torque_analysis.m`, `matlab/check_actuator_sizing.m` |
+| **Ivan Arce:** Verification, visualization and documentation | Simscape vs. MATLAB comparison, DH/Jacobian course checks, collision checks, tests, `run_all.m`, plots, README and report | `matlab/compare_torques.m`, `matlab/course_analysis.m`, `matlab/check_path_collisions.m`, `tests/`, `run_all.m`, documentation |
 
 Changes were integrated through pull requests into `main`, one feature branch per task.
 
