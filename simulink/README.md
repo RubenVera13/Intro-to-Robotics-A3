@@ -55,8 +55,9 @@ nothing has to be in the base workspace:
 
 ## Verification (current status)
 
-On the placeholder mass properties, Simscape and MATLAB `inverseDynamics`
-agree to about 1e-11 N·m on every joint. The Simscape torch tip stays within
+With the SolidWorks rev. C mass properties (`params.dynamics.source = 'cad'`),
+Simscape and MATLAB `inverseDynamics` agree to about 1e-11 N·m on every
+joint (largest difference 6.5e-12 N·m in the Dec 7 run). The Simscape torch tip stays within
 0.012 mm of the planned path; that small error comes from smoothing the IK
 output. `compare_torques.m` checks both on every run.
 

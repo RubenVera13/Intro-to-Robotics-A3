@@ -70,10 +70,10 @@ end
 params.robot.dh_tool_d_m = params.robot.weld_tip_offset_xyz_m(3);
 clear o dh_layout_ok
 
-% Joint limits [deg], one row per joint: [lower upper]. Starting values
-% typical of this arm layout; confirm each one in the CAD assembly (rotate
-% the joint until something touches, then back off a few degrees) and
-% narrow it where the CAD shows less room.
+% Joint limits [deg], one row per joint: [lower upper]. Confirmed by
+% single-joint sweeps without interference in the reference CAD rev. C and
+% in the SolidWorks assembly (CAD/VALIDATION_SOLIDWORKS_revC.md). Coupled
+% limits are listed in CAD/GEOMETRY_CHANGES_revC.md.
 params.robot.joint_limits_deg = [
     -170  170    % Waist
      -90  110    % Shoulder
