@@ -67,17 +67,24 @@ if isempty(k_circle)
 else
     k_weld = k_circle(round(numel(k_circle) / 2));   % middle of the circle
 end
-fig = new_fig(17, 8.5);
+fig = new_fig(17, 9);
+tl = tiledlayout(fig, 1, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
 poses = {zeros(1, nj), q(k_weld, :)};
 titles = {'Zero pose (all q_i = 0)', sprintf('Weld pose (t = %.1f s)', ...
     t(k_weld))};
 for p = 1:2
-    ax = subplot(1, 2, p);
+    ax = nexttile(tl);
     show(robot, poses{p}, 'Parent', ax, 'Frames', 'on', ...
         'Visuals', 'off', 'PreservePlot', false);
-    title(ax, titles{p});
+    title(ax, titles{p}, 'FontWeight', 'normal');
     view(ax, 135, 20);
     axis(ax, 'equal');
+    % Same box in both panels, wide enough that the tick labels do not
+    % overlap in the vertical zero pose.
+    xlim(ax, [-0.15 0.60]);
+    ylim(ax, [-0.30 0.30]);
+    zlim(ax, [0 1.25]);
+    set(ax, 'XTick', 0:0.2:0.6, 'YTick', -0.2:0.2:0.2, 'ZTick', 0:0.25:1.25);
     grid(ax, 'on');
     xlabel(ax, 'x [m]'); ylabel(ax, 'y [m]'); zlabel(ax, 'z [m]');
 end
@@ -93,9 +100,10 @@ c = params.environment.workpiece_center_m;
 s = params.environment.workpiece_size_m;
 plate_x = c(1) + s(1) / 2 * [-1 1 1 -1];
 plate_y = c(2) + s(2) / 2 * [-1 -1 1 1];
-fig = new_fig(17, 8);
+fig = new_fig(17, 9);
+tl = tiledlayout(fig, 1, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
 for v = 1:2
-    ax = subplot(1, 2, v);
+    ax = nexttile(tl);
     hold(ax, 'on');
     patch(ax, plate_x, plate_y, c(3) * ones(1, 4) - 1e-4, ...
         [0.92 0.92 0.92], 'EdgeColor', [0.6 0.6 0.6], ...
@@ -116,12 +124,14 @@ for v = 1:2
     xlabel(ax, 'x [m]'); ylabel(ax, 'y [m]'); zlabel(ax, 'z [m]');
     if v == 1
         view(ax, 35, 30);
-        title(ax, 'TCP path, 3-D view');
-        legend(ax, [{'lift / transit / plunge'}, shape_list], ...
-            'Location', 'northoutside', 'Orientation', 'horizontal');
+        title(ax, 'TCP path, 3-D view', 'FontWeight', 'normal');
+        % Legend in its own tile above both panels, so it is never clipped.
+        lgd = legend(ax, [{'lift / transit / plunge'}, shape_list], ...
+            'Orientation', 'horizontal');
+        lgd.Layout.Tile = 'north';
     else
         view(ax, 0, 90);
-        title(ax, 'Top view (plate shaded)');
+        title(ax, 'Top view (plate shaded)', 'FontWeight', 'normal');
     end
 end
 add('fig05_tcp_path', 'Fig. 5: commanded TCP path over the workpiece');
