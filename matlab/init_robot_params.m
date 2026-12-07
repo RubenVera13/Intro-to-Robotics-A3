@@ -171,12 +171,18 @@ params.dynamics.cad.inertia_com_kg_m2 = [];
 % file and fills the arrays. csv_units: 'si' (kg, m) or 'mmgs' (g, mm).
 % csv_products: 'solidworks' (products copied as SolidWorks prints them,
 % signs flipped on import) or 'tensor' (already -integral of xy dm).
+% Since 2026-12-07 the SolidWorks rev. C export is used
+% (CAD/mass_properties_solidworks_revC.csv, CAD/macros/RebuildRevC.bas). It
+% matches the Open CASCADE reference CSV within 0.001 % in mass and inertia
+% and 0.003 mm in CoM (CAD/VALIDATION_SOLIDWORKS_revC.md). The reference
+% CSV CAD/mass_properties.csv stays as the cross-check (csv_products =
+% 'tensor').
 params.dynamics.cad.csv_file = fullfile(fileparts(mfilename('fullpath')), ...
-    '..', 'CAD', 'mass_properties.csv');
+    '..', 'CAD', 'mass_properties_solidworks_revC.csv');
 params.dynamics.cad.csv_units = 'si';
-% The reference CSV was computed from the STEP B-rep (Open CASCADE), which
-% already gives tensor elements. Use 'solidworks' for SolidWorks exports.
-params.dynamics.cad.csv_products = 'tensor';
+% SolidWorks prints +integral(xy dm); the importer flips the sign once.
+% Use 'tensor' for the Open CASCADE reference CSV.
+params.dynamics.cad.csv_products = 'solidworks';
 if strcmpi(params.dynamics.source, 'cad') && ...
         isempty(params.dynamics.cad.mass_kg)
     cad = import_cad_mass_properties(params.dynamics.cad.csv_file, ...
@@ -192,9 +198,9 @@ end
 % to true only when the CSV holds the SolidWorks rev. C mass properties (or
 % they have been checked to match this reference CSV) AND run_all.m passes
 % in MATLAB. Until then torques are labelled PROVISIONAL.
-params.dynamics.cad.revision = ['C, reference Open CASCADE model ' ...
-    '(CAD/step/revC); SolidWorks rebuild pending'];
-params.dynamics.cad.report_ready = false;
+params.dynamics.cad.revision = ['C, SolidWorks rebuild 2026-12-07 ' ...
+    '(15/15 parts and 14/14 interference poses PASS)'];
+params.dynamics.cad.report_ready = true;
 
 % Simscape inverse dynamics. Torques from Simscape and from MATLAB's
 % inverseDynamics must agree within this tolerance (per joint).

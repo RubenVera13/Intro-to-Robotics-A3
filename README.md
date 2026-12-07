@@ -20,7 +20,7 @@ The full pipeline runs end to end:
 
 5. **Week 3 analysis** (`torque_analysis.m`, `check_path_collisions.m`, `write_week3_results.m`). Torque statistics on the CAD mass data, the gravity vs. motion split, a breakdown per shape, path-speed and tool-package sensitivity, a motor-sizing table against the selected FHA-C actuators, and collision clearance along the path. See "Week 3 analysis" below.
 
-**Mass data:** `params.dynamics.source = 'cad'` reads `CAD/mass_properties.csv`, the reference CAD rev. C (conceptual structure, FHA-C actuator bodies, 2.25 kg tool package; 25.7 kg moving mass). Every torque result is labelled **PROVISIONAL** until the SolidWorks rev. C values are entered (or confirmed to match) and `params.dynamics.cad.report_ready` is set to `true`. See `CAD/README.md` for how to enter the CAD values, and `simulink/README.md` for the Simscape model.
+**Mass data:** `params.dynamics.source = 'cad'` reads `CAD/mass_properties_solidworks_revC.csv`, the SolidWorks rebuild of CAD rev. C (conceptual structure, FHA-C actuator bodies, 2.25 kg tool package; 25.73 kg moving mass). It matches the Open CASCADE reference `CAD/mass_properties.csv` (see `CAD/VALIDATION_SOLIDWORKS_revC.md`), so `params.dynamics.cad.report_ready = true` and results are labelled **REPORT-READY**. See `CAD/README.md` for how to enter the CAD values, and `simulink/README.md` for the Simscape model.
 
 The kinematic model uses seven single-axis revolute joints:
 
