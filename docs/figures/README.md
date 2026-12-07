@@ -3,14 +3,14 @@
 Figures of the final report, kept in the repository so the results can be viewed without running MATLAB. They come from the REPORT-READY run on the SolidWorks rev. C mass data (December 7, 2026).
 
 - The MATLAB figures are produced by `matlab/export_report_figures.m` from the saved results of `run_all.m`. It writes them to `results/report_figures/` (300 dpi PNG plus a vector PDF), which is not tracked; copy the PNG files here when the results change.
-- Figures 2 and 3 are SolidWorks screenshots of `robot_revC.SLDASM`.
+- Figures 2 to 4 are SolidWorks screenshots of `robot_revC.SLDASM`.
 
 | Figure | File | Content |
 |---|---|---|
 | 1 | [fig01_kinematic_chain.png](fig01_kinematic_chain.png) | rigidBodyTree with joint frames |
 | 2 | [fig02_zero_pose.png](fig02_zero_pose.png) | SolidWorks assembly, zero pose (arm straight up) |
 | 3 | [fig03_weld_pose.png](fig03_weld_pose.png) | SolidWorks assembly, weld pose |
-| 4 | — | pending (SolidWorks) |
+| 4 | [fig04_interference_J3_150.png](fig04_interference_J3_150.png) | SolidWorks Interference Detection at J3 = 150°: link3_elbow vs. actuator_J3, no interference (3.5 mm clearance) |
 | 5 | [fig05_tcp_path.png](fig05_tcp_path.png) | Commanded TCP path over the workpiece |
 | 6 | [fig06_joint_angles.png](fig06_joint_angles.png) | Joint angles and range used vs. limits |
 | 7 | [fig07_joint_rates.png](fig07_joint_rates.png) | Joint velocities and accelerations |
