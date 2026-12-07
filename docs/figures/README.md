@@ -7,7 +7,7 @@ Figures of the final report, kept in the repository so the results can be viewed
 
 | Figure | File | Content |
 |---|---|---|
-| 1 | [fig01_kinematic_chain.png](fig01_kinematic_chain.png) | rigidBodyTree with joint frames |
+| 1 | [fig01_kinematic_chain_dh.png](fig01_kinematic_chain_dh.png) | Kinematic chain with DH frames {0}…{T} and d1, a2, d4, dT, in the zero pose and a weld pose |
 | 2 | [fig02_zero_pose.png](fig02_zero_pose.png) | SolidWorks assembly, zero pose (arm straight up) |
 | 3 | [fig03_weld_pose.png](fig03_weld_pose.png) | SolidWorks assembly, weld pose |
 | 4 | [fig04_interference_J3_150.png](fig04_interference_J3_150.png) | SolidWorks Interference Detection at J3 = 150°: link3_elbow vs. actuator_J3, no interference (3.5 mm clearance) |

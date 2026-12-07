@@ -73,6 +73,8 @@ The kinematic model uses seven single-axis revolute joints:
 | 6 | 0 | −90° | 0 | q6 − 90° |
 | 7 | 0 | −90° | 0 | q7 − 90° |
 
+![Kinematic chain with DH frames and link dimensions](docs/figures/fig01_kinematic_chain_dh.png)
+
 `tests/run_model_tests.m` checks that this table gives the same tip pose as the chain in `forward_kinematics_tip.m`. If the CAD changes the joint layout (an offset off the link Z axis), `dh_table` is left empty and the table must be re-derived.
 
 The torch tip is a fixed frame 0.15 m beyond the seventh joint. The link lengths are the kinematic values that CAD revisions B and C were built on. The joint limits (`params.robot.joint_limits_deg`: waist ±170°, shoulder −90…110°, elbow −10…150°, twist ±180°, wrist inboard −40…120°, wrist outboard ±60°, tool roll ±180°) were confirmed by single-joint sweeps without interference, both in the reference CAD and in the SolidWorks assembly (`CAD/VALIDATION_SOLIDWORKS_revC.md`). The workpiece sits at x = 0.45 m, so the path uses at most about 77% of the arm's reach. The wrist joints are modeled as individual revolute axes, not Simscape Universal Joint blocks.
