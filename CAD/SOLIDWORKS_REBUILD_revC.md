@@ -237,6 +237,10 @@ k−1). That is the frame its CSV row is written in.
 
 ## 6. Assembly `robot_revC.SLDASM`
 
+**Automated option:** `CAD/macros/AssembleRevC.bas` builds this assembly
+from the RebuildRevC parts and runs the checks in section 7.2. See
+[`macros/README.md`](macros/README.md).
+
 1. **Reference axes.** In each part, add the reference axes for its joints
    (Insert > Reference Geometry > Axis, two points or a cylindrical face).
 

@@ -4,6 +4,7 @@
 |---|---|
 | `RebuildRevC.bas` | Route A of [`../SOLIDWORKS_REBUILD_revC.md`](../SOLIDWORKS_REBUILD_revC.md) in one run: imports the 15 rev C STEP parts, adds `CS_LINK`, sets 6061-T6 or the mass override, saves the `.SLDPRT` files, and exports and checks the mass properties. |
 | `BuildLink1Native.bas` | Builds `link1_waist.SLDPRT` from native features (no STEP import), checks volume, mass and CoM, and saves it. Use it when the STEP import of link1 comes out heavy. |
+| `AssembleRevC.bas` | Guide sections 6 and 7.2 in one run: joint axes in the parts, `robot_revC.SLDASM` with all mates, then every pose of table 7.2 with Interference Detection and the minimum clearance, checked against the Open CASCADE values. |
 | `ExportLinkMassProperties.bas` | Appends one CSV row for the open part (manual route). |
 
 ## RebuildRevC: what it automates and what stays manual
@@ -40,9 +41,8 @@ Automated (guide sections 1, 5 and 7.1):
    flags a CoM z that is off by exactly the `CS_LINK` height and a product
    whose sign is flipped.
 
-Manual (guide sections 6 and 7.2): reference axes `A_Jk` and points
-`P_Jk`, the assembly and its mates, the TCP and J2 = +30° checks, and
-Interference Detection.
+Manual, or with `AssembleRevC` (guide sections 6 and 7.2): reference axes,
+the assembly and its mates, and Interference Detection.
 
 ## Run it
 
@@ -140,3 +140,31 @@ CoM (0, 22.91, 148.83) mm, and saves `link1_waist.SLDPRT`.
    value. If one doesn't match, the macro stops at that feature.
 4. Run `RebuildRevC`. It opens the native part, adds `CS_LINK` and
    exports the row. The total moving mass should be 25.73 kg.
+
+## AssembleRevC: assembly and interference checks
+
+Run it after RebuildRevC has passed. It works on the 15 `.SLDPRT` files in
+`CAD\solidworks\revC` and needs nothing else.
+
+1. Close all documents. Check that Tools > Options > Default Templates has
+   an assembly template.
+2. Tools > Macro > New, save as `CAD\macros\AssembleRevC.swp`, File >
+   Import File > `CAD\macros\AssembleRevC.bas`, delete `Module1`, save,
+   close the editor.
+3. Tools > Macro > Run > `AssembleRevC.swp`, confirm the folder
+   (default `<repo>\CAD\solidworks\revC`).
+4. It takes a few minutes (the clearances are measured face by face).
+
+What it does:
+
+| Step | Detail |
+|---|---|
+| Parts | Adds `PL_Z300`, `PL_Z650`, `PL_Z1000` (offset planes) and `A_J1` … `A_J7` as plane intersections in the two parts of each joint, reads each axis back (direction and joint point) and saves the part. A second run only checks them. |
+| Assembly | Inserts all parts at the assembly origin (base fixed). Joint k: Coincident `A_Jk`, Coincident of the plane normal to the axis, and an Angle mate named `Jk angle` between two planes parallel to the axis. Actuators and torch: three Coincident plane mates to their carrier (a lock). Checks that every part is still at the identity transform and that J2 = +30° moves the elbow to x = +175 mm. |
+| Poses | The 12 poses of table 7.2 plus the two known coupled collisions. Each joint angle is read back from the part transforms (an angle mate is unsigned, so value and flip are searched until the signed angle is right). Then Interference Detection (coincidence not counted, multibody included) and the minimum clearance of the named pair. PASS: interference as expected and clearance within 0.5 mm. The assembly returns to the zero pose after each pose. |
+
+Output in the same folder: `robot_revC.SLDASM` (saved at the zero pose)
+and `assemble_log_revC.txt` with every step and a PASS/CHECK summary per
+pose. The poses are applied one at a time in the active configuration, so
+no pose configurations are created. To show a pose, edit the value of the
+`Jk angle` mate.
