@@ -17,6 +17,8 @@ This is an academic robot simulation. The current model represents the torch pat
 
 *Left: SolidWorks assembly of CAD revision C in a pose taken from the weld path. Right: the plus, circle and star paths traced by the torch tip over the workpiece. More figures are in [Results at a glance](#results-at-a-glance) and [`docs/figures/`](docs/figures/README.md).*
 
+**Simulation video:** Mechanics Explorer animation of the plus, circle and star weld paths (Simscape Multibody, CAD rev. C): [release v1.0-video](https://github.com/RubenVera13/Intro-to-Robotics-A3/releases/tag/v1.0-video) ([robot_motion.mp4](https://github.com/RubenVera13/Intro-to-Robotics-A3/releases/download/v1.0-video/robot_motion.mp4), 4.5 MB).
+
 ## Repository layout
 
 ```text
