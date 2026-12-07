@@ -9,9 +9,13 @@ Build a seven-axis robot model, trace plus, circle, and star paths above a flat 
 
 This is an academic robot simulation. The current model represents the torch path and rigid-body kinematics; it does not simulate an arc, heat transfer, weld deposition, or a specific commercial robot.
 
-![CAD revision C in a weld pose (front, side and isometric views)](CAD/reference_model/revC_weld_pose.png)
+<p align="center">
+  <img src="docs/figures/fig03_weld_pose.png" alt="SolidWorks assembly of CAD revision C in a weld pose" height="420">
+  &nbsp;&nbsp;
+  <img src="docs/figures/fig05_tcp_path.png" alt="Commanded TCP path: plus, circle and star over the workpiece" height="300">
+</p>
 
-*CAD revision C (conceptual structure with the selected FHA-C actuators) at a pose taken from the weld path. Units: mm.*
+*Left: SolidWorks assembly of CAD revision C in a pose taken from the weld path. Right: the plus, circle and star paths traced by the torch tip over the workpiece. More figures are in [Results at a glance](#results-at-a-glance) and [`docs/figures/`](docs/figures/README.md).*
 
 ## Repository layout
 
@@ -20,6 +24,7 @@ run_all.m            One command: environment record, all tests, pipeline, Week 
 matlab/              Parameters (init_robot_params.m), kinematics, IK, dynamics, analysis
 simulink/            Generated Simscape Multibody model (welding_robot.slx) and its notes
 tests/               Four test scripts (core, dynamics, course model, Week 3 analysis)
+docs/figures/        Report figures (SolidWorks screenshots and MATLAB exports)
 CAD/                 CAD documentation, mass-property CSV files, SolidWorks macros
   step/revC/         Current CAD revision (per-link and assembly STEP files)
   step/, step/revB/  Earlier revisions, kept for traceability
@@ -108,6 +113,18 @@ run('tests/run_dynamics_tests.m')  % mass properties + hand-calculated torques
 run('tests/run_model_tests.m')     % DH, Jacobian, Newton-Euler, Lagrange (core MATLAB)
 run('tests/run_analysis_tests.m')  % Week 3: tool cases, speed scaling, collisions (core MATLAB)
 ```
+
+## Results at a glance
+
+All figures come from the REPORT-READY run on the SolidWorks rev. C mass data. The MATLAB figures are written by `matlab/export_report_figures.m`; the full set is listed in [`docs/figures/README.md`](docs/figures/README.md).
+
+| Joint torques: MATLAB, gravity only, Simscape | Torque split: M q̈ + V vs. G |
+|---|---|
+| ![Joint torques](docs/figures/fig11_joint_torques.png) | ![Torque split](docs/figures/fig12_torque_split.png) |
+| **Joint angles vs. limits** | **Jacobian measures along the path** |
+| ![Joint angles](docs/figures/fig06_joint_angles.png) | ![Jacobian measures](docs/figures/fig08_jacobian_measures.png) |
+| **Sensitivity to path speed** | **Sensitivity to the tool package** |
+| ![Speed sensitivity](docs/figures/fig13_speed_sensitivity.png) | ![Tool sensitivity](docs/figures/fig14a_tool_sensitivity.png) |
 
 ## Week 3 analysis
 
