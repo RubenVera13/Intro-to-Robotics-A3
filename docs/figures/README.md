@@ -3,7 +3,7 @@
 Figures of the final report, kept in the repository so the results can be viewed without running MATLAB. They come from the REPORT-READY run on the SolidWorks rev. C mass data (December 7, 2026).
 
 - The MATLAB figures are produced by `matlab/export_report_figures.m` from the saved results of `run_all.m`. It writes them to `results/report_figures/` (300 dpi PNG plus a vector PDF), which is not tracked; copy the PNG files here when the results change.
-- Figures 2 to 4 are SolidWorks screenshots of `robot_revC.SLDASM`.
+- Figures 2 to 4 are SolidWorks screenshots of `robot_revC.SLDASM`; Figure 10 is a Mechanics Explorer screenshot of `simulink/welding_robot.slx`.
 
 | Figure | File | Content |
 |---|---|---|
@@ -16,7 +16,7 @@ Figures of the final report, kept in the repository so the results can be viewed
 | 7 | [fig07_joint_rates.png](fig07_joint_rates.png) | Joint velocities and accelerations |
 | 8 | [fig08_jacobian_measures.png](fig08_jacobian_measures.png) | Jacobian measures along the path |
 | 9 | [fig09_simscape_block_diagram.png](fig09_simscape_block_diagram.png) | Generated Simscape block diagram |
-| 10 | — | pending (Mechanics Explorer screenshot) |
+| 10 | [fig10_mechanics_explorer_t18p83.png](fig10_mechanics_explorer_t18p83.png) | Simscape Mechanics Explorer frame at t = 18.83 s, during the star |
 | 11 | [fig11_joint_torques.png](fig11_joint_torques.png) | Joint torques: MATLAB, gravity only, Simscape |
 | 12 | [fig12_torque_split.png](fig12_torque_split.png) | Torque split M q̈ + V vs. G, shapes shaded |
 | 13 | [fig13_speed_sensitivity.png](fig13_speed_sensitivity.png) | Sensitivity to path speed (×0.5, ×1, ×2) |

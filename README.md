@@ -82,6 +82,7 @@ The torch tip is a fixed frame 0.15 m beyond the seventh joint. The link lengths
 - MATLAB R2024a or later (tested with R2026b)
 - Robotics System Toolbox
 - Simulink, Simscape, and Simscape Multibody for the Simscape stage. Without them the script still runs the IK and MATLAB torques and skips Simscape.
+- Mechanics Explorer (the Simscape animation) needs a Java runtime. On the team's Windows machine with R2026b it opened only after a Java runtime (Amazon Corretto) was installed. The torque pipeline itself does not need it.
 
 From the repository root, run everything (environment record, all tests, pipeline, Week 3 analysis) with one command:
 
