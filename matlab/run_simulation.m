@@ -169,7 +169,8 @@ end
 % The mass properties are baked into the model, so the CAD CSV counts too.
 sources = {'init_robot_params.m', 'link_mass_properties.m', ...
     'build_simscape_model.m', 'import_cad_mass_properties.m', ...
-    fullfile('..', 'CAD', 'mass_properties.csv')};
+    fullfile('..', 'CAD', 'mass_properties.csv'), ...
+    fullfile('..', 'CAD', 'mass_properties_solidworks_revC.csv')};
 model_info = dir(model_file);
 stale = false;
 for i = 1:numel(sources)
