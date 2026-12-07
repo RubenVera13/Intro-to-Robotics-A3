@@ -190,7 +190,7 @@ Private Function PreparePart(ByVal i As Integer, ByVal outDir As String) As Bool
     If swModel Is Nothing Then Set swModel = partDoc(i)
 
     If Not FindBasePlanes(i) Then
-        LogLine "  FAIL: the three default planes were not found"
+        LogLine "  FAIL: the part has fewer than three reference planes"
         Exit Function
     End If
     LogLine "  planes: X-normal '" & planeX(i) & "', Y-normal '" & planeY(i) & _
@@ -211,31 +211,41 @@ Private Function PreparePart(ByVal i As Integer, ByVal outDir As String) As Bool
     End If
 End Function
 
-' Names of the three default planes, identified by their normals.
+' Names of the three default planes. They are the first three RefPlane
+' features in tree order: Front (XY, normal Z), Top (XZ, normal Y) and
+' Right (YZ, normal X), whatever their names (language, renamed planes).
+' Their transforms are written to the log for diagnosis.
 Private Function FindBasePlanes(ByVal i As Integer) As Boolean
-    Dim f As Object, n As Integer, nrm As Variant
+    Dim f As Object, n As Integer, d As Variant, nm(1 To 3) As String, s As String, j As Integer
     planeX(i) = "": planeY(i) = "": planeZ(i) = ""
     Set f = swModel.FirstFeature
-    Do While Not f Is Nothing And n < 3
+    Do While Not f Is Nothing
         If f.GetTypeName2 = "RefPlane" Then
             n = n + 1
-            nrm = PlaneNormal(f)
-            If Abs(Abs(nrm(0)) - 1) < 0.000001 Then planeX(i) = f.Name
-            If Abs(Abs(nrm(1)) - 1) < 0.000001 Then planeY(i) = f.Name
-            If Abs(Abs(nrm(2)) - 1) < 0.000001 Then planeZ(i) = f.Name
+            nm(n) = f.Name
+            s = ""
+            On Error Resume Next
+            d = Empty
+            d = f.GetSpecificFeature2.Transform.ArrayData
+            If IsArray(d) Then
+                For j = 0 To 11
+                    s = s & " " & Fmt(CDbl(d(j)), 3)
+                Next j
+            Else
+                s = " (transform not readable)"
+            End If
+            On Error GoTo 0
+            LogLine "  plane " & n & " '" & nm(n) & "' transform:" & s
+            If n = 3 Then Exit Do
         End If
         Set f = f.GetNextFeature
     Loop
-    FindBasePlanes = (planeX(i) <> "" And planeY(i) <> "" And planeZ(i) <> "")
-End Function
-
-Private Function PlaneNormal(f As Object) As Variant
-    Dim xf As Object, v As Object, a(2) As Double
-    a(0) = 0: a(1) = 0: a(2) = 1
-    Set xf = f.GetSpecificFeature2.Transform
-    Set v = mathUtil.CreateVector(a)
-    Set v = v.MultiplyTransform(xf)
-    PlaneNormal = v.ArrayData
+    If n < 3 Then
+        LogLine "  only " & n & " reference plane(s) found in the tree"
+        Exit Function
+    End If
+    planeZ(i) = nm(1): planeY(i) = nm(2): planeX(i) = nm(3)
+    FindBasePlanes = True
 End Function
 
 Private Function PlaneOffset(f As Object) As Double
@@ -434,7 +444,7 @@ End Function
 Private Function IdentityTransform() As Object
     Dim a(15) As Double
     a(0) = 1: a(4) = 1: a(8) = 1: a(12) = 1
-    Set IdentityTransform = mathUtil.CreateTransform(a)
+    Set IdentityTransform = mathUtil.CreateTransform(VarArr(a))
 End Function
 
 Private Function CheckZeroPose(ByVal when As String) As Boolean
@@ -548,7 +558,7 @@ Private Function JointAngle(ByVal k As Integer) As Double
         Case "X": a(1) = 1
         Case Else: a(0) = 1
     End Select
-    Set v = mathUtil.CreateVector(a)
+    Set v = mathUtil.CreateVector(VarArr(a))
     Set v = v.MultiplyTransform(comp(k + 1).Transform2)
     Set v = v.MultiplyTransform(comp(k).Transform2.Inverse)
     arr = v.ArrayData
@@ -563,7 +573,7 @@ Private Function PointInAssembly(c As Object, ByVal xMm As Double, ByVal yMm As 
                                  ByVal zMm As Double) As Variant
     Dim a(2) As Double, p As Object
     a(0) = xMm * MM: a(1) = yMm * MM: a(2) = zMm * MM
-    Set p = mathUtil.CreatePoint(a)
+    Set p = mathUtil.CreatePoint(VarArr(a))
     Set p = p.MultiplyTransform(c.Transform2)
     PointInAssembly = p.ArrayData
 End Function
@@ -812,6 +822,11 @@ Private Function DefaultOutDir() As String
     If Right(p, 1) = "\" Then p = Left(p, Len(p) - 1)
     k = InStrRev(p, "\")
     If k > 1 Then DefaultOutDir = Left(p, k - 1) & "\solidworks\revC"   ' <repo>\CAD\solidworks\revC
+End Function
+
+' MathUtility.Create* want a Variant holding a Double array.
+Private Function VarArr(a() As Double) As Variant
+    VarArr = a
 End Function
 
 Private Function Atan2(ByVal y As Double, ByVal x As Double) As Double
