@@ -92,6 +92,14 @@ run('matlab/run_simulation.m')
 
 The script leaves a `project_result` structure in the MATLAB workspace. It contains the robot, path, joint positions, smoothed `q`/`qd`/`qdd`, Simulink-ready time series (`joint_motion_ts`), per-sample IK statuses, and position/orientation error measurements. It prints a pass/fail verification table (`ik_report`). It also leaves `torques` (MATLAB), `sim_result` (Simscape), and `dynamics_report` (the comparison) in the workspace. Results are saved to `results/joint_motion.*` and `results/joint_torques.*`. The script opens plots of the path, joint angles, velocities, accelerations, and joint torques.
 
+Report figures: after `run_all.m`, export every MATLAB and Simulink figure of the report (300 dpi PNG plus vector PDF, numbered as in the report) to `results/report_figures/`, without re-running the simulation:
+
+```matlab
+addpath('matlab'); export_report_figures
+```
+
+`results/report_figures/INDEX.txt` maps each file to its figure number. The SolidWorks renders and the Mechanics Explorer frame are screenshots and are not produced by the script.
+
 Tests:
 
 ```matlab
