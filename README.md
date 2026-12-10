@@ -234,3 +234,7 @@ Changes were integrated through pull requests into `main`, one feature branch pe
 - Course material: *Introduction to Robotics (M4609301)* — Week 01 Handout
 - MathWorks: [Computing Actuator Torques Using Inverse Dynamics](https://www.mathworks.com/help/sm/ug/computing-actuator-torques-using-inverse-dynamics.html)
 - Carbone, G., & Laribi, M. A. (Eds.). *Robot Design: From Theory to Service Applications*. Springer.
+
+## License
+
+Released under the [MIT License](LICENSE). Copyright (c) 2026 the five team members listed above.
