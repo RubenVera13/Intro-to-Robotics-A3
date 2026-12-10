@@ -1,0 +1,4 @@
+Check,Value_mm,Limit_mm,Where,Passed
+"Arm/actuator clearance to workpiece, table, floor",35.6998279373497,10,link7_flange vs workpiece,1
+"Torch body clearance to workpiece, table, floor",2.75681399623529,2,torch_cone vs workpiece,1
+"Self-collision screen (cylinder envelopes, non-adjacent links)",48.606919275979,0,link3_flange vs link5_ring,1

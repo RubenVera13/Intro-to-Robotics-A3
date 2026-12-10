@@ -1,0 +1,12 @@
+Check,Value,Threshold,Passed
+DH FK = chain FK (max element diff),7.22e-16,<= 1e-09,1
+Jacobian full rank (6) on every sample,2311 of 2311 samples,all,1
+Smallest singular value of J,0.1788 (t = 8.20 s),>= 0.020,1
+Velocity map |J_v qd - dp/dt|,4.07e-05 m/s,<= 1e-03 m/s,1
+Own Newton-Euler = inverseDynamics,2.84e-14 N*m,<= 1e-08 N*m,1
+M qdd + V + G = inverseDynamics,2.13e-14 N*m,<= 1e-08 N*m,1
+M symmetric (max |M - M'|),5.55e-16,<= 1e-10,1
+M positive definite (min eigenvalue),0.0003 kg*m^2,> 0,1
+M Newton-Euler = M Lagrange,1.78e-15,<= 1e-08,1
+Gravity -sum J_c'(m g) = gravityTorque,1.42e-14 N*m,<= 1e-08 N*m,1
+M Lagrange = massMatrix,1.78e-15,<= 1e-08,1

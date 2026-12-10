@@ -1,0 +1,14 @@
+Report figures exported 2026-12-07 17:16 (results status: REPORT-READY)
+Not produced here: Fig. 2-4 (SolidWorks), Fig. 10 (Mechanics Explorer).
+
+fig01_kinematic_chain.png      Fig. 1 base: rigidBodyTree with joint frames; annotate DH parameters
+fig05_tcp_path.png             Fig. 5: commanded TCP path over the workpiece
+fig06_joint_angles.png         Fig. 6: joint angles and range used vs. limits
+fig07_joint_rates.png          Fig. 7: joint velocities and accelerations
+fig08_jacobian_measures.png    Fig. 8: Jacobian measures along the path
+fig09_simscape_block_diagram.png Fig. 9: generated Simscape block diagram
+fig11_joint_torques.png        Fig. 11: joint torques, MATLAB vs. gravity-only vs. Simscape
+fig12_torque_split.png         Fig. 12: torque split M qdd + V vs. G, shapes shaded
+fig13_speed_sensitivity.png    Fig. 13: sensitivity to path speed
+fig14a_tool_sensitivity.png    Fig. 14a: sensitivity to the tool package
+fig14b_shape_utilisation.png   Fig. 14b: actuator utilisation per shape

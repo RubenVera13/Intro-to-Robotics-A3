@@ -1,0 +1,240 @@
+Run started: 2026-12-07 17:20:46
+Git commit: 8002c2e248b96d6b8e41d6d2aa15819c0e3d8ba9 (uncommitted changes)
+Computer: PCWIN64
+MATLAB: 26.2.0.3433840 (R2026b) Update 1
+Mass data: cad, CAD revision C, SolidWorks rebuild 2026-12-07 (15/15 parts and 14/14 interference poses PASS), report_ready = 1
+Toolboxes:
+  MATLAB 26.2 (R2026b)
+  MATLAB Coder 26.2 (R2026b)
+  MATLAB Compiler 26.2 (R2026b)
+  MATLAB Copilot 26.2 (R2026b)
+  Robotics System Toolbox 26.2 (R2026b)
+  Simscape 26.2 (R2026b)
+  Simscape Multibody 26.2 (R2026b)
+  Simulink 26.2 (R2026b)
+  Simulink 3D Animation 26.2 (R2026b)
+  Simulink Coder 26.2 (R2026b)
+  Simulink Compiler 26.2 (R2026b)
+  Simulink Copilot 26.2 (R2026b)
+SimMechanics license: 1
+
+===== tests/run_core_tests.m =====
+Workpiece corners need up to 78% of max reach.
+All core tests passed.
+
+===== tests/run_model_tests.m =====
+DH forward kinematics matches the chain FK (8.2e-16).
+Geometric Jacobian matches finite differences.
+Singularity checks passed.
+Velocity mapping error: 2.66e-04 m/s.
+Static torques: J'F = Newton-Euler; shoulder -72.294 N*m.
+Mass matrix: Newton-Euler = Lagrange, symmetric, positive definite.
+Power balance dK/dt = qd'(tau - G): error 6.00e-03 W of 7.59 W.
+Velocity terms: Newton-Euler = Lagrange (4.0e-10 N*m).
+All model tests passed.
+
+===== tests/run_dynamics_tests.m =====
+CAD mass-properties import checks passed.
+Point-mass import checks passed.
+Static horizontal shoulder torque: -72.294 N*m
+Waist inertia with arm horizontal: 4.4573 kg*m^2
+Own Jacobian, Newton-Euler, M, V and J'F gravity match the toolbox.
+All dynamics tests passed.
+
+===== tests/run_analysis_tests.m =====
+Nominal tool case reproduces CSV link 7.
+Tool cases: mass, CoM and inertia match hand calculations.
+Time-scaling identity tau(s) = G + s^2 (M qdd + V) holds.
+Static worst case: shoulder 72.32 N*m (horizontal 72.29 N*m).
+torque_analysis checks passed.
+check_path_collisions checks passed.
+All analysis tests passed.
+
+===== matlab/run_simulation.m =====
+Path reach: up to 77% of the shoulder-to-wrist reach.
+Solving IK for 2311 path samples...
+Maximum position error: 0.000 mm
+Maximum orientation error: 0.000 deg
+Maximum sample-to-sample joint step: 0.562 deg
+Exported (smoothed) motion: max position error 0.012 mm
+
+=== IK verification ===
+                    <strong>Check</strong>                             <strong>Value</strong>                 <strong>Threshold</strong>        <strong>Passed</strong>
+    <strong>_____________________________________</strong>    <strong>________________________</strong>    <strong>________________</strong>    <strong>______</strong>
+
+    "IK solver status"                       "0 of 2311 failed"          "0 failed"          true  
+    "IK position error"                      "0.0000 mm"                 "<= 0.500 mm"       true  
+    "IK orientation error"                   "0.0000 deg"                "<= 1.00 deg"       true  
+    "Exported motion position error"         "0.0122 mm"                 "<= 0.500 mm"       true  
+    "Exported motion orientation error"      "0.0000 deg"                "<= 1.00 deg"       true  
+    "Joints within limits (minus margin)"    "none"                      "margin 2.0 deg"    true  
+    "Largest joint step between samples"     "0.562 deg (UpperElbow)"    "<= 3.0 deg"        true  
+
+          <strong>Joint</strong>          <strong>PeakVel_deg_s</strong>    <strong>PeakAcc_deg_s2</strong>
+    <strong>_________________</strong>    <strong>_____________</strong>    <strong>______________</strong>
+
+    {'Waist'        }        49.54            147.62    
+    {'Shoulder'     }       38.623            106.04    
+    {'UpperElbow'   }       56.156            166.36    
+    {'ArmTwist'     }       12.878            41.565    
+    {'WristInboard' }       22.233            85.834    
+    {'WristOutboard'}       20.084            61.906    
+    {'ToolInterface'}        37.52            110.93    
+
+All IK checks passed.
+
+Mass properties: cad, total 25.73 kg
+
+=== Actuator sizing (safety factor 1.5) ===
+Path peak = max over speed factors [0.5 1 2], incl. rotor inertia; RMS = nominal path.
+          <strong>Joint</strong>                    <strong>Actuator</strong>               <strong>PathPeak_N_m</strong>    <strong>StaticWorst_N_m</strong>    <strong>PathRMS_N_m</strong>    <strong>MaxTorque_N_m</strong>    <strong>ContTorque_N_m</strong>    <strong>MarginPeak</strong>    <strong>MarginRMS</strong>    <strong>PeakSpeed_rpm</strong>    <strong>MaxSpeed_rpm</strong>    <strong>Passed</strong>
+    <strong>_________________</strong>    <strong>_____________________________</strong>    <strong>____________</strong>    <strong>_______________</strong>    <strong>___________</strong>    <strong>_____________</strong>    <strong>______________</strong>    <strong>__________</strong>    <strong>_________</strong>    <strong>_____________</strong>    <strong>____________</strong>    <strong>______</strong>
+
+    {'Waist'        }    {'FHA-17C-50-US250'         }       13.614         4.4409e-15         0.89801            39               15            2.8646       16.704         16.513             96         true  
+    {'Shoulder'     }    {'FHA-25C-100-US250 (brake)'}       86.741              72.32          36.479           230               75            2.6516        2.056         12.874             45         true  
+    {'UpperElbow'   }    {'FHA-25C-50-US250 (brake)' }       30.683             23.771           17.79           150               35            4.8887       1.9674         18.719             90         true  
+    {'ArmTwist'     }    {'FHA-11C-100'              }        1.519             3.3493         0.70394            11              4.2            3.2843       5.9664         4.2926             60         true  
+    {'WristInboard' }    {'FHA-11C-100'              }       1.7771             2.8648          1.2369            11              4.2            3.8397       3.3957          7.411             60         true  
+    {'WristOutboard'}    {'FHA-11C-100'              }       1.0331             2.8087         0.21301            11              4.2            3.9163       19.717         6.6948             60         true  
+    {'ToolInterface'}    {'FHA-8C-100'               }      0.22458         1.8309e-18        0.013151           4.8                2            21.373       152.08         12.507             60         true  
+
+            <strong>Waist</strong>     <strong>Shoulder</strong>    <strong>UpperElbow</strong>    <strong>ArmTwist</strong>    <strong>WristInboard</strong>    <strong>WristOutboard</strong>    <strong>ToolInterface</strong>
+            <strong>______</strong>    <strong>________</strong>    <strong>__________</strong>    <strong>________</strong>    <strong>____________</strong>    <strong>_____________</strong>    <strong>_____________</strong>
+
+    <strong>x0.5</strong>    0.8509     50.352       20.338       1.0975        1.2916          0.34768         0.014036   
+    <strong>x1  </strong>    3.4036     56.826         21.6       1.1809          1.38          0.43132         0.056145   
+    <strong>x2  </strong>    13.614     86.741       30.683        1.519        1.7771           1.0331          0.22458   
+
+All selected actuators meet the requirements.
+
+=== Course-model checks (DH, Jacobian, Newton-Euler, Lagrange) ===
+                     <strong>Check</strong>                              <strong>Value</strong>               <strong>Threshold</strong>       <strong>Passed</strong>
+    <strong>________________________________________</strong>    <strong>______________________</strong>    <strong>______________</strong>    <strong>______</strong>
+
+    "DH FK = chain FK (max element diff)"       "7.22e-16"                "<= 1e-09"        true  
+    "Jacobian full rank (6) on every sample"    "2311 of 2311 samples"    "all"             true  
+    "Smallest singular value of J"              "0.1788 (t = 8.20 s)"     ">= 0.020"        true  
+    "Velocity map |J_v qd - dp/dt|"             "4.07e-05 m/s"            "<= 1e-03 m/s"    true  
+    "Own Newton-Euler = inverseDynamics"        "2.84e-14 N*m"            "<= 1e-08 N*m"    true  
+    "M qdd + V + G = inverseDynamics"           "2.13e-14 N*m"            "<= 1e-08 N*m"    true  
+    "M symmetric (max |M - M'|)"                "5.55e-16"                "<= 1e-10"        true  
+    "M positive definite (min eigenvalue)"      "0.0003 kg*m^2"           "> 0"             true  
+    "M Newton-Euler = M Lagrange"               "1.78e-15"                "<= 1e-08"        true  
+    "Gravity -sum J_c'(m g) = gravityTorque"    "1.42e-14 N*m"            "<= 1e-08 N*m"    true  
+    "M Lagrange = massMatrix"                   "1.78e-15"                "<= 1e-08"        true  
+
+Path extremes: min manipulability 0.04486, min position manipulability 0.05275 m^3, max position condition number 2.6,
+min |sin q3| (elbow stretch) 0.827, min J4-J7 angle (wrist alignment) 30.7 deg.
+Peak torque terms per joint (mass properties: cad):
+          <strong>Joint</strong>          <strong>PeakInertial_N_m</strong>    <strong>PeakVelocity_N_m</strong>    <strong>PeakGravity_N_m</strong>
+    <strong>_________________</strong>    <strong>________________</strong>    <strong>________________</strong>    <strong>_______________</strong>
+
+    {'Waist'        }           3.3474              1.3319         2.2204e-15   
+    {'Shoulder'     }           2.4834             0.31778             49.263   
+    {'UpperElbow'   }           1.0117             0.61208             20.396   
+    {'ArmTwist'     }          0.12423            0.071719             1.0735   
+    {'WristInboard' }          0.19315            0.084683             1.2706   
+    {'WristOutboard'}          0.26048             0.11576            0.32544   
+    {'ToolInterface'}       1.6747e-05          1.6776e-05         7.5889e-26   
+
+All course-model checks passed.
+
+=== Week 3 torque analysis ===
+STATUS: REPORT-READY (CAD rev. C, SolidWorks rebuild 2026-12-07 (15/15 parts and 14/14 interference poses PASS), confirmed)
+Mass data: cad, moving mass 25.73 kg (nominal tool package 2.25 kg). Model TCP 0.15 m beyond J7; the real tool (~0.45 m) is a stated limitation.
+
+Per joint, nominal path and tool package [N*m]:
+          <strong>Joint</strong>                    <strong>Actuator</strong>                <strong>Peak_N_m</strong>      <strong>RMS_N_m</strong>      <strong>TimeOfPeak_s</strong>    <strong>PeakGravity_N_m</strong>    <strong>RMSGravity_N_m</strong>    <strong>PeakInertial_Mqdd_N_m</strong>    <strong>PeakVelocity_V_N_m</strong>    <strong>PeakDynamic_N_m</strong>    <strong>RMSDynamic_N_m</strong>    <strong>DynamicShareAtPeak</strong>    <strong>PeakActuator_N_m</strong>    <strong>RMSActuator_N_m</strong>
+    <strong>_________________</strong>    <strong>_____________________________</strong>    <strong>__________</strong>    <strong>__________</strong>    <strong>____________</strong>    <strong>_______________</strong>    <strong>______________</strong>    <strong>_____________________</strong>    <strong>__________________</strong>    <strong>_______________</strong>    <strong>______________</strong>    <strong>__________________</strong>    <strong>________________</strong>    <strong>_______________</strong>
+
+    {'Waist'        }    {'FHA-17C-50-US250'         }        2.9688       0.79631       14.25          2.2204e-15         5.1595e-16               3.3474                  1.3319              2.9688            0.79631                  1               3.4036            0.89801    
+    {'Shoulder'     }    {'FHA-25C-100-US250 (brake)'}        51.212        36.171        8.85              49.263              36.09               2.4834                 0.31778              2.4397             0.9489           0.039588               56.826             36.479    
+    {'UpperElbow'   }    {'FHA-25C-50-US250 (brake)' }        20.312        17.771        8.19              20.396             17.791               1.0117                 0.61208             0.87766            0.42184          0.0041372                 21.6              17.79    
+    {'ArmTwist'     }    {'FHA-11C-100'              }        1.1541       0.70278        3.75              1.0735            0.70107              0.12423                0.071719             0.10941           0.032667           0.073669               1.1809            0.70394    
+    {'WristInboard' }    {'FHA-11C-100'              }        1.4058        1.2375        7.27              1.2706             1.2385              0.19315                0.084683             0.20785           0.061499            0.11149                 1.38             1.2369    
+    {'WristOutboard'}    {'FHA-11C-100'              }       0.49752       0.21993       14.28             0.32544            0.19874              0.26048                 0.11576             0.27489           0.068521            0.54686              0.43132            0.21301    
+    {'ToolInterface'}    {'FHA-8C-100'               }    4.3316e-08    6.4304e-09       23.08          7.5889e-26         2.3279e-26           1.6747e-05              1.6776e-05          4.3316e-08         6.4304e-09                  1             0.056145           0.013151    
+
+Peak link torque per shape [N*m] (rows: plus, circle, star, air):
+               <strong>Waist</strong>     <strong>Shoulder</strong>    <strong>UpperElbow</strong>    <strong>ArmTwist</strong>    <strong>WristInboard</strong>    <strong>WristOutboard</strong>    <strong>ToolInterface</strong>
+              <strong>_______</strong>    <strong>________</strong>    <strong>__________</strong>    <strong>________</strong>    <strong>____________</strong>    <strong>_____________</strong>    <strong>_____________</strong>
+
+    <strong>plus  </strong>    0.59697     36.305       17.164      0.96283        1.2692          0.37957         3.309e-09  
+    <strong>circle</strong>      1.618     49.388       19.318      0.81338        1.4036          0.23091        1.0536e-08  
+    <strong>star  </strong>     1.4695     38.576         17.6      0.52405         1.363          0.37016        9.3976e-09  
+    <strong>air   </strong>     2.9688     51.212       20.312       1.1541        1.4058          0.49752        4.3316e-08  
+
+Peak link torque per path-speed factor [N*m]:
+            <strong>Waist</strong>     <strong>Shoulder</strong>    <strong>UpperElbow</strong>    <strong>ArmTwist</strong>    <strong>WristInboard</strong>    <strong>WristOutboard</strong>    <strong>ToolInterface</strong>
+            <strong>______</strong>    <strong>________</strong>    <strong>__________</strong>    <strong>________</strong>    <strong>____________</strong>    <strong>_____________</strong>    <strong>_____________</strong>
+
+    <strong>x0.5</strong>    0.7422       49.7       20.375        1.091        1.3039          0.35761        1.0829e-08  
+    <strong>x1  </strong>    2.9688     51.212       20.312       1.1541        1.4058          0.49752        4.3316e-08  
+    <strong>x2  </strong>    11.875     57.334       22.659       1.4112        1.8761           1.3201        1.7326e-07  
+
+Peak actuator torque (all speeds) per tool case [N*m]:
+                        <strong>Waist</strong>     <strong>Shoulder</strong>    <strong>UpperElbow</strong>    <strong>ArmTwist</strong>    <strong>WristInboard</strong>    <strong>WristOutboard</strong>    <strong>ToolInterface</strong>
+                        <strong>______</strong>    <strong>________</strong>    <strong>__________</strong>    <strong>________</strong>    <strong>____________</strong>    <strong>_____________</strong>    <strong>_____________</strong>
+
+    <strong>neck_only_0p80kg</strong>    11.139     78.956       25.012       1.0669        1.0527          0.22683          0.22458   
+    <strong>nominal_2p25kg  </strong>    13.614     86.741       30.683        1.519        1.7771           1.0331          0.22458   
+    <strong>heavy_3p25kg    </strong>    15.324      92.11       34.594       1.8307        2.3578           1.5966          0.22458   
+    <strong>long_tool_2p25kg</strong>    13.991     86.615       32.944       2.7093        3.9992           3.1864          0.22458   
+
+Motor sizing, nominal tool package:
+          <strong>Joint</strong>                    <strong>Actuator</strong>               <strong>PathPeak_N_m</strong>    <strong>StaticWorst_N_m</strong>    <strong>PathRMS_N_m</strong>    <strong>MaxTorque_N_m</strong>    <strong>ContTorque_N_m</strong>    <strong>MarginPeak</strong>    <strong>MarginRMS</strong>    <strong>PeakSpeed_rpm</strong>    <strong>MaxSpeed_rpm</strong>    <strong>MarginSpeed</strong>    <strong>SafetyFactor</strong>    <strong>Passed</strong>
+    <strong>_________________</strong>    <strong>_____________________________</strong>    <strong>____________</strong>    <strong>_______________</strong>    <strong>___________</strong>    <strong>_____________</strong>    <strong>______________</strong>    <strong>__________</strong>    <strong>_________</strong>    <strong>_____________</strong>    <strong>____________</strong>    <strong>___________</strong>    <strong>____________</strong>    <strong>______</strong>
+
+    {'Waist'        }    {'FHA-17C-50-US250'         }       13.614         4.4409e-15         0.89801            39               15            2.8646       16.704         16.513             96           5.8135           1.5         true  
+    {'Shoulder'     }    {'FHA-25C-100-US250 (brake)'}       86.741              72.32          36.479           230               75            2.6516        2.056         12.874             45           3.4953           1.5         true  
+    {'UpperElbow'   }    {'FHA-25C-50-US250 (brake)' }       30.683             23.771           17.79           150               35            4.8887       1.9674         18.719             90            4.808           1.5         true  
+    {'ArmTwist'     }    {'FHA-11C-100'              }        1.519             3.3493         0.70394            11              4.2            3.2843       5.9664         4.2926             60           13.977           1.5         true  
+    {'WristInboard' }    {'FHA-11C-100'              }       1.7771             2.8648          1.2369            11              4.2            3.8397       3.3957          7.411             60            8.096           1.5         true  
+    {'WristOutboard'}    {'FHA-11C-100'              }       1.0331             2.8087         0.21301            11              4.2            3.9163       19.717         6.6948             60           8.9622           1.5         true  
+    {'ToolInterface'}    {'FHA-8C-100'               }      0.22458         1.8309e-18        0.013151           4.8                2            21.373       152.08         12.507             60           4.7975           1.5         true  
+
+  neck_only_0p80kg     all actuators pass: yes
+  nominal_2p25kg       all actuators pass: yes
+  heavy_3p25kg         all actuators pass: yes
+  long_tool_2p25kg     all actuators pass: NO
+
+Collision checks (2311 poses):
+                                  <strong>Check</strong>                                   <strong>Value_mm</strong>    <strong>Limit_mm</strong>                <strong>Where</strong>                 <strong>Passed</strong>
+    <strong>__________________________________________________________________</strong>    <strong>________</strong>    <strong>________</strong>    <strong>______________________________</strong>    <strong>______</strong>
+
+    {'Arm/actuator clearance to workpiece, table, floor'             }       35.7        10       {'link7_flange vs workpiece' }    true  
+    {'Torch body clearance to workpiece, table, floor'               }     2.7568         2       {'torch_cone vs workpiece'   }    true  
+    {'Self-collision screen (cylinder envelopes, non-adjacent links)'}     48.607         0       {'link3_flange vs link5_ring'}    true  
+
+Week 3 results written to C:\Users\ruben\Intro-to-Robotics-A3\matlab\..\results\week3
+Week 3 sizing vs. check_actuator_sizing: max margin diff 3.55e-15 (true)
+Running Simscape inverse dynamics (welding_robot)...
+
+=== Simscape vs MATLAB inverse dynamics ===
+          <strong>Joint</strong>          <strong>PeakMATLAB_N_m</strong>    <strong>PeakSimscape_N_m</strong>    <strong>MaxDiff_N_m</strong>    <strong>RMSDiff_N_m</strong>    <strong>Tolerance_N_m</strong>    <strong>Passed</strong>
+    <strong>_________________</strong>    <strong>______________</strong>    <strong>________________</strong>    <strong>___________</strong>    <strong>___________</strong>    <strong>_____________</strong>    <strong>______</strong>
+
+    {'Waist'        }          2.9688             2.9688       3.8969e-13     1.3502e-13           0.05       true  
+    {'Shoulder'     }          51.212             51.212       5.8691e-12     2.8045e-12        0.51212       true  
+    {'UpperElbow'   }          20.312             20.312       6.5334e-12      5.058e-12        0.20312       true  
+    {'ArmTwist'     }          1.1541             1.1541       1.6593e-12     7.1802e-13           0.05       true  
+    {'WristInboard' }          1.4058             1.4058       2.8699e-12     2.3031e-12           0.05       true  
+    {'WristOutboard'}         0.49752            0.49752       1.6128e-12     7.1329e-13           0.05       true  
+    {'ToolInterface'}      4.3316e-08         4.3316e-08        5.482e-17     3.3316e-18           0.05       true  
+
+Simscape TCP max deviation from path: 0.0122 mm (limit 1.00 mm)
+Simscape and MATLAB dynamics agree.
+
+Run completed: 2311 samples, 23.10 s of motion.
+Peak |torque| per joint [N*m]: [2.97 51.21 20.31 1.15 1.41 0.5 0]
+Saved results/joint_motion.*, results/joint_torques.* and results/course_analysis*.
+Torque results status: REPORT-READY.
+
+===== run_all summary (55 s) =====
+  tests/run_core_tests                                    PASS
+  tests/run_model_tests                                   PASS
+  tests/run_dynamics_tests                                PASS
+  tests/run_analysis_tests                                PASS
+  run_simulation (IK, course, Week 3, Simscape checks)    PASS
+Torque results status: REPORT-READY (see results/week3/SUMMARY.txt)
+Environment: results/environment.txt; log: results/run_all_log.txt

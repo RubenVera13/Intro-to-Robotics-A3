@@ -1,0 +1,40 @@
+Week 3 analysis, 2026-12-07 17:21
+STATUS: REPORT-READY (CAD rev. C, SolidWorks rebuild 2026-12-07 (15/15 parts and 14/14 interference poses PASS), confirmed)
+Mass data: cad, moving mass 25.73 kg (nominal tool package 2.25 kg). Model TCP 0.15 m beyond J7; the real tool (~0.45 m) is a stated limitation.
+
+Nominal path (23.10 s), nominal tool package. Link torque [N*m]; actuator = link + rotor inertia.
+Joint              Peak      RMS  PeakGrav   PeakDyn  ActPeak   ActRMS
+Waist              2.97     0.80      0.00      2.97     3.40     0.90
+Shoulder          51.21    36.17     49.26      2.44    56.83    36.48
+UpperElbow        20.31    17.77     20.40      0.88    21.60    17.79
+ArmTwist           1.15     0.70      1.07      0.11     1.18     0.70
+WristInboard       1.41     1.24      1.27      0.21     1.38     1.24
+WristOutboard      0.50     0.22      0.33      0.27     0.43     0.21
+ToolInterface      0.00     0.00      0.00      0.00     0.06     0.01
+
+Peak link torque per path speed factor [N*m]:
+  x0.5      0.74   49.70   20.37    1.09    1.30    0.36    0.00
+  x1        2.97   51.21   20.31    1.15    1.41    0.50    0.00
+  x2       11.88   57.33   22.66    1.41    1.88    1.32    0.00
+
+Tool-package cases (peak actuator torque, all speeds):
+  neck_only_0p80kg    0.80 kg     11.14   78.96   25.01    1.07    1.05    0.23    0.22  sizing passed: yes
+  nominal_2p25kg      2.25 kg     13.61   86.74   30.68    1.52    1.78    1.03    0.22  sizing passed: yes
+  heavy_3p25kg        3.25 kg     15.32   92.11   34.59    1.83    2.36    1.60    0.22  sizing passed: yes
+  long_tool_2p25kg    2.25 kg     13.99   86.62   32.94    2.71    4.00    3.19    0.22  sizing passed: NO
+
+Motor sizing, nominal tool package (safety factor 1.5):
+  Waist          FHA-17C-50-US250           margin peak  2.86  RMS 16.70  speed  5.81  yes
+  Shoulder       FHA-25C-100-US250 (brake)  margin peak  2.65  RMS  2.06  speed  3.50  yes
+  UpperElbow     FHA-25C-50-US250 (brake)   margin peak  4.89  RMS  1.97  speed  4.81  yes
+  ArmTwist       FHA-11C-100                margin peak  3.28  RMS  5.97  speed 13.98  yes
+  WristInboard   FHA-11C-100                margin peak  3.84  RMS  3.40  speed  8.10  yes
+  WristOutboard  FHA-11C-100                margin peak  3.92  RMS 19.72  speed  8.96  yes
+  ToolInterface  FHA-8C-100                 margin peak 21.37  RMS 152.08  speed  4.80  yes
+
+Collision checks (2311 poses):
+  Arm/actuator clearance to workpiece, table, floor                 35.7 mm (limit 10.0) yes  [link7_flange vs workpiece]
+  Torch body clearance to workpiece, table, floor                    2.8 mm (limit 2.0) yes  [torch_cone vs workpiece]
+  Self-collision screen (cylinder envelopes, non-adjacent links)    48.6 mm (limit 0.0) yes  [link3_flange vs link5_ring]
+
+Tables: torque_summary.csv, torque_by_shape.csv, torque_speed_sensitivity.csv, torque_torch_sensitivity.csv, motor_sizing.csv, collision_clearance.csv, collision_checks.csv

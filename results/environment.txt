@@ -1,0 +1,19 @@
+Run started: 2026-12-07 17:20:46
+Git commit: 8002c2e248b96d6b8e41d6d2aa15819c0e3d8ba9 (uncommitted changes)
+Computer: PCWIN64
+MATLAB: 26.2.0.3433840 (R2026b) Update 1
+Mass data: cad, CAD revision C, SolidWorks rebuild 2026-12-07 (15/15 parts and 14/14 interference poses PASS), report_ready = 1
+Toolboxes:
+  MATLAB 26.2 (R2026b)
+  MATLAB Coder 26.2 (R2026b)
+  MATLAB Compiler 26.2 (R2026b)
+  MATLAB Copilot 26.2 (R2026b)
+  Robotics System Toolbox 26.2 (R2026b)
+  Simscape 26.2 (R2026b)
+  Simscape Multibody 26.2 (R2026b)
+  Simulink 26.2 (R2026b)
+  Simulink 3D Animation 26.2 (R2026b)
+  Simulink Coder 26.2 (R2026b)
+  Simulink Compiler 26.2 (R2026b)
+  Simulink Copilot 26.2 (R2026b)
+SimMechanics license: 1
