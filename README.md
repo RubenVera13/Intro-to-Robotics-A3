@@ -31,7 +31,7 @@ CAD/                 CAD documentation, mass-property CSV files, SolidWorks macr
   step/revC/         Current CAD revision (per-link and assembly STEP files)
   step/, step/revB/  Earlier revisions, kept for traceability
   reference_model/   Python scripts that build and check the reference CAD, and renders
-results/             Output of run_all.m (regenerated; not committed except .gitkeep)
+results/             Output of run_all.m: figures, CSV/TXT summaries and logs are committed; .mat files stay local
 ```
 
 ## Current status
