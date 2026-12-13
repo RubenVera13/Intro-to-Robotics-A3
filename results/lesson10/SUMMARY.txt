@@ -1,0 +1,35 @@
+Lesson 10 integrated design evidence, 2026-12-13 20:30
+Mass-data status: REPORT-READY
+
+Verification matrix (verification_matrix.csv):
+  R1   PASS     Joint trajectory reproduces the weld path                      0.0122 mm, 0.0000 deg
+  R2   PASS     All joints stay inside the CAD-confirmed limits                none (closest 25.8 deg)
+  R3   PASS     No IK branch switch along the path                             0.562 deg
+  R4   PASS     Task region inside the workspace, away from full stretch       0.766; 100.0 % of 736 points
+  R5   PASS     Well-conditioned Jacobian on the path and the whole task region path 0.1788, task grid 0.1283
+  R6   PASS     Own Newton-Euler/Lagrange models equal the toolbox             11 of 11 identity checks pass
+  R7   PASS     Simscape inverse dynamics equals MATLAB inverseDynamics        max diff 6.53e-12 N*m, TCP 0.0122 mm
+  R8   PASS     Peak, RMS and speed margins of every actuator                  1.97 (RMS, UpperElbow)
+  R9   PASS     Margins hold with the 3.25 kg tool package                     1.68 (RMS, UpperElbow)
+  R10  FAIL     Margins hold with the tool as a 0.45 m rod                     1.48 (peak, WristInboard)
+  R11  PASS     Clearance along the whole path                                 35.7 / 2.8 / 48.6 mm
+  R12  PASS     Closed-loop TCP tracking, nominal and adverse cases            0.0791 / 0.6301 mm (worst: combined_x2)
+  R13  PASS     TCP back on the seam after a 20 N step force starts and ends   0.140 s
+  R14  PASS     No torque saturation in the requirement cases (incl. x2 speed) 0.00 %
+  R15  PASS     Rev. C lengths inside the feasible set F of the length sweep   25 of 25 designs feasible; rev. C Phi = 0.506, best Phi = 0.486 at 0.325/0.325 m
+  R16  NOT RUN  All test suites pass from one command                          
+  note R10: Known limitation (decision 2026-12-03): FHA-11C kept at J4-J6; a real-length tool needs FHA-14C there (CAD/ACTUATOR_SELECTION.md section 3).
+  note R14: Stress case saturation_stress (not a requirement): clipped 97 % of steps, peak TCP error 1002.2 mm.
+
+Workspace: 20000 joint samples; task grid 100.0 % of 736 points reached (step 20 mm, plate top and clearance plane), min sigma 0.1283, path reach ratio 0.766.
+
+Closed loop: computed torque + integral, wn = 50 rad/s (Kp 7500, Kd 150, Ki 125000), 1000 Hz control, velocity filter 50 Hz.
+  case                  RMS mm   peak mm  settle s     sat %   P_pk W  tau2 N*m
+  nominal               0.0118    0.0331         -       0.0       47      57.2
+  payload_error         0.0101    0.1014         -       0.0       54      62.5
+  disturbance           0.0441    0.6202     0.130       0.0       47      57.2
+  sensor_noise          0.0134    0.0398         -       0.0       64      76.4
+  combined_x2           0.0791    0.6301     0.140       0.0      139     109.6
+  saturation_stress   499.5482 1002.1676         -      96.8      293      45.5
+
+Design study: 25 of 25 arm-length designs feasible; rev. C (0.350/0.350 m) Phi = 0.506. Best feasible Phi = 0.486 at 0.325/0.325 m.
