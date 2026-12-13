@@ -6,7 +6,9 @@
 %      mass-data status) in results/environment.txt;
 %   2. runs the test suites in tests/ (core MATLAB, course model, dynamics);
 %   3. runs matlab/run_simulation.m: path, IK, MATLAB and Simscape torques,
-%      course-model checks and the Week 3 analysis (results/week3);
+%      course-model checks, the Week 3 analysis (results/week3) and the
+%      lesson 10 stage (workspace, closed-loop control, design study,
+%      verification matrix in results/lesson10);
 %   4. prints one pass/fail line per stage and saves the console output in
 %      results/run_all_log.txt.
 % A failing test suite does not stop the run; the summary at the end says
@@ -62,7 +64,7 @@ fprintf('%s\n', env_lines{:});
 
 %% 2. Tests
 suites = {'run_core_tests', 'run_model_tests', 'run_dynamics_tests', ...
-    'run_analysis_tests'};
+    'run_analysis_tests', 'run_lesson10_tests'};
 stage_names = {};
 stage_passed = [];
 for i = 1:numel(suites)
@@ -83,14 +85,23 @@ fprintf('\n===== matlab/run_simulation.m =====\n');
 try
     run(fullfile(repo_root, 'matlab', 'run_simulation.m'));
     pipeline_ok = ik_report.passed && model_report.passed && ...
-        collision_report.passed && week3_consistent && ...
+        collision_report.passed && week3_consistent && lesson10_ok && ...
         (isempty(dynamics_report) || dynamics_report.passed);
 catch err
     fprintf(2, 'FAILED: %s\n', err.message);
     pipeline_ok = false;
 end
-stage_names{end+1} = 'run_simulation (IK, course, Week 3, Simscape checks)';
+stage_names{end+1} = 'run_simulation (IK, course, Week 3, Simscape, lesson 10)';
 stage_passed(end+1) = pipeline_ok;
+
+% R16 of the verification matrix: the test suites of this run.
+if exist('verification', 'var') && exist('evidence', 'var')
+    evidence.tests = struct('names', {stage_names(1:numel(suites))}, ...
+        'passed', logical(stage_passed(1:numel(suites))));
+    verification = verification_matrix(evidence, params);
+    write_lesson10_results([], verification, params, ...
+        fullfile(results_dir, 'lesson10'));
+end
 
 %% 4. Summary
 fprintf('\n===== run_all summary (%.0f s) =====\n', toc(run_all_start));
@@ -105,6 +116,13 @@ end
 if exist('week3_analysis', 'var')
     fprintf('Torque results status: %s (see results/week3/SUMMARY.txt)\n', ...
         week3_analysis.status);
+end
+if exist('verification', 'var')
+    fprintf('Verification matrix: %d PASS, %d FAIL (%d accepted limitation), %d NOT RUN (results/lesson10/verification_matrix.csv)\n', ...
+        nnz(strcmp({verification.status}, 'PASS')), ...
+        nnz(strcmp({verification.status}, 'FAIL')), ...
+        nnz([verification.accepted]), ...
+        nnz(strcmp({verification.status}, 'NOT RUN')));
 end
 if exist('dynamics_report', 'var') && isempty(dynamics_report)
     fprintf('Simscape stage skipped (Simscape Multibody not available).\n');
