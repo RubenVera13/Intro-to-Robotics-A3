@@ -166,7 +166,7 @@ Assumptions to state in the report: the table under the plate (`params.environme
 | `design_study.csv`, `fig_design_study.png` | Upper-arm × forearm sweep 0.30–0.40 m: constraints g1–g4 (IK in limits, reach ratio, σ_min, actuator margins), feasible set F and objective Φ = worst actuator utilisation (`design_study.m`) |
 | `SUMMARY.txt` | All of the above in text |
 
-The thresholds are in `params.checks` (`max_reach_ratio`, `min_task_coverage`, `control_*`), the controller and cases in `params.control`, the workspace and sweep settings in `params.workspace` and `params.design`. `run_all.m` adds the test results (R16) and counts the pipeline as passed when every requirement passes, except R10 (real-length tool), which fails by 0.01 in margin and is accepted as a stated limitation. The full write-up, including the design-loop history (rev. A → B → C, controller gain iteration), is in [`docs/LESSON10_VERIFICATION.md`](docs/LESSON10_VERIFICATION.md).
+The thresholds are in `params.checks` (`max_reach_ratio`, `min_task_coverage`, `control_*`), the controller and cases in `params.control`, the workspace and sweep settings in `params.workspace` and `params.design`. `run_all.m` adds the test results (R16) and counts the pipeline as passed when every requirement passes, except R10 (real-length tool), which misses the 1.5 margin by 0.02 (1.48 at the inboard wrist) and is accepted as a stated limitation. The full write-up, including the design-loop history (rev. A → B → C, controller gain iteration), is in [`docs/LESSON10_VERIFICATION.md`](docs/LESSON10_VERIFICATION.md).
 
 ## Course-model checks
 

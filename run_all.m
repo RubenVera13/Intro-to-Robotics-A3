@@ -99,8 +99,9 @@ if exist('verification', 'var') && exist('evidence', 'var')
     evidence.tests = struct('names', {stage_names(1:numel(suites))}, ...
         'passed', logical(stage_passed(1:numel(suites))));
     verification = verification_matrix(evidence, params);
-    write_lesson10_results([], verification, params, ...
-        fullfile(results_dir, 'lesson10'));
+    % Rewrite every lesson 10 file, so SUMMARY.txt shows R16 as well.
+    write_lesson10_results(lesson10, verification, params, ...
+        fullfile(results_dir, 'lesson10'), week3_analysis.status);
 end
 
 %% 4. Summary

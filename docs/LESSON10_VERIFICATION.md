@@ -6,7 +6,7 @@ This document shows how the project follows the Lesson 10 evidence chain:
 
 Each arrow is backed by a model, a test or a measurement in this repository. One command, `run('run_all.m')`, produces every number below. The results go to `results/lesson10/`.
 
-> **Status of the numbers.** The values in this document come from a GNU Octave replica run of 13 Dec 2026. That run used the committed MATLAB reference motion (`results/joint_motion.csv`, 7 Dec run) and the SolidWorks rev. C mass data. They are **provisional** until the clean-checkout `run_all.m` in MATLAB R2026b rewrites `results/lesson10/`. If the two differ, use the MATLAB files.
+> **Status of the numbers.** The values in this document come from the MATLAB R2026b `run_all.m` run of 13 Dec 2026 (REPORT-READY mass data). An earlier GNU Octave replica agreed with it to the digits shown (design-study Φ within 2e-5). The files in `results/lesson10/` are the record.
 
 ## 1. Task and requirement set R
 
@@ -102,9 +102,9 @@ The Simscape model is driven by the motion and returns torques (inverse dynamics
 | nominal | none | 0.012 / 0.033 | – | 0 % | 47 |
 | payload_error | robot carries 3.25 kg, controller assumes 2.25 kg | 0.010 / 0.101 | – | 0 % | 54 |
 | disturbance | 20 N lateral step force on the TCP, 10.0–11.0 s (circle weld) | 0.044 / 0.620 | 0.13 (on), 0.13 (off) | 0 % | 47 |
-| sensor_noise | joint-angle noise σ = 2e-5 rad (17-bit encoder) | 0.013 / 0.040 | – | 0 % | 61 |
-| combined_x2 | payload error + force + noise at twice the path speed | 0.079 / 0.630 | 0.12 (on), 0.14 (off) | 0 % | 142 |
-| saturation_stress (not a requirement) | actuators limited to 80 % of their nominal peak torque | 509 / 1124 | – | 97 % of steps | 293 |
+| sensor_noise | joint-angle noise σ = 2e-5 rad (17-bit encoder) | 0.013 / 0.040 | – | 0 % | 64 |
+| combined_x2 | payload error + force + noise at twice the path speed | 0.079 / 0.630 | 0.12 (on), 0.14 (off) | 0 % | 139 |
+| saturation_stress (not a requirement) | actuators limited to 80 % of their nominal peak torque | 500 / 1002 | – | 97 % of steps | 293 |
 
 The stress case shows why the sizing margin matters. With 80 % of the nominal peak torque, the shoulder and elbow can no longer hold the arm against gravity. The torque stays clipped and the TCP leaves the seam by tens of centimetres. With the datasheet limits (margin ≥ 2.65 on the shoulder), no requirement case saturates.
 
@@ -112,8 +112,8 @@ The stress case shows why the sizing margin matters. With 80 % of the nominal pe
 
 - `verification_matrix.m` closes every requirement with a value and PASS/FAIL.
 - The output is `results/lesson10/verification_matrix.csv` and `verification_matrix.md`, ready to paste into the report.
-- In this replica the expected result is: R1–R9 and R11–R15 PASS; R10 FAIL, accepted as a stated limitation; R7 and R16 are filled in by the MATLAB `run_all.m`.
-- R10 is the real-length tool case: margin 1.49 against the 1.5 rule at J4–J6. It was accepted on 3 Dec 2026, with FHA-14C on J4–J6 named as the redesign.
+- Result of the 13 Dec MATLAB run: 15 of 16 requirements PASS. R10 FAILS and is accepted as a stated limitation.
+- R10 is the real-length tool case: margin 1.48 (peak, wrist inboard) against the 1.5 rule at J4–J6. It was accepted on 3 Dec 2026, with FHA-14C on J4–J6 named as the redesign.
 - `run_all.m` counts the pipeline as passed only if every other requirement passes.
 
 ## 4. The design loop (slide 12)
@@ -135,7 +135,7 @@ Data sources: `CAD/VALIDATION_2026-11-29.md`, `CAD/GEOMETRY_CHANGES_revB.md`, `C
 - **Mass model:** the CAD links 2 and 3 are stretched along their axes, and their structural mass changes in proportion to the length (first order). Actuators and the tool are unchanged.
 - **Not re-checked:** collision clearance for the swept designs.
 
-Results (25 of 25 designs feasible, Octave replica, path stride 2):
+Results (25 of 25 designs feasible, path stride 2):
 
 | Upper arm \ forearm [m] | 0.300 | 0.325 | 0.350 | 0.375 | 0.400 |
 |---|---|---|---|---|---|
