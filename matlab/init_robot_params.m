@@ -317,4 +317,87 @@ params.checks.model_identity_tol_N_m = 1e-8;
 params.checks.velocity_map_tol_m_s = 1e-3;
 % Warn when the path comes this close to a singular configuration.
 params.checks.min_sigma_warn = 0.02;
+
+%% Lesson 10: requirements, controller, workspace and design loop
+% Requirement thresholds that are new with the integrated-design stage
+% (lesson10_analysis.m, verification_matrix.m). The other requirements
+% reuse the thresholds above; project_requirements.m lists them all.
+% Path reach: wrist center at most this fraction of the shoulder-to-wrist
+% reach (keeps the elbow away from the stretched-arm singularity).
+params.checks.max_reach_ratio = 0.90;
+% Task region (plate top and clearance plane) reachable with the torch
+% orientation: required fraction of grid points.
+params.checks.min_task_coverage = 1.0;
+% Closed-loop TCP tracking (whole path, every requirement case).
+params.checks.control_rms_tcp_error_m = 0.5e-3;
+params.checks.control_peak_tcp_error_m = 1.0e-3;
+% Disturbance rejection: TCP error back inside settle_band_m within this
+% time after the step force starts and after it ends.
+params.checks.control_settle_time_s = 0.5;
+
+% Closed-loop simulation (closed_loop_sim.m): computed-torque (inverse
+% dynamics) control with integral action on the rigid-body model plus the
+% reflected rotor inertia. Error dynamics per joint
+%   e''' + 3 wn e'' + 3 wn^2 e' + wn^3 e = 0  (triple pole at -wn),
+% so Kd = 3 wn, Kp = 3 wn^2, Ki = wn^3 act on e = q_ref - q_measured.
+params.control.dt_s = 1e-3;                 % controller and integrator step
+params.control.wn_rad_s = 50;            % chosen by the design loop, see docs/LESSON10_VERIFICATION.md
+params.control.velocity_filter_hz = 50;     % first-order filter on d(q)/dt
+params.control.random_seed = 13;            % sensor noise is reproducible
+params.control.settle_band_m = 0.1e-3;      % TCP band for settling time
+params.control.store_every = 10;            % keep every 10th step (10 ms)
+% Adverse cases (lesson 10, slide 10). Fields:
+%   speed_factor       path time scaling (2 = same path in half the time)
+%   plant_torch_case   tool package of the simulated robot (name in
+%                      params.analysis.torch_cases); the controller always
+%                      uses the nominal one, so a different plant tool is
+%                      a payload model error
+%   force_N, force_window_s   step force on the TCP [N], base frame, and
+%                      its start/end on the nominal time axis [s] (the
+%                      circle weld runs from 9.0 to 12.5 s)
+%   noise_std_rad      Gaussian joint-angle measurement noise; 2e-5 rad is
+%                      about the quantisation of a 17-bit output encoder
+%   limit_mode         'datasheet' clips at actuator max torque;
+%                      'fraction_of_peak' clips at limit_fraction times the
+%                      joint's nominal peak torque (a deliberately
+%                      undersized actuator, to show what saturation does)
+%   requirement        true: the case is part of requirement R10-R12
+params.control.cases = struct( ...
+    'name', {'nominal', 'payload_error', 'disturbance', 'sensor_noise', ...
+        'combined_x2', 'saturation_stress'}, ...
+    'description', { ...
+        'Exact model, exact sensors, datasheet torque limits', ...
+        'Robot carries the 3.25 kg tool, controller assumes 2.25 kg', ...
+        '20 N lateral step force on the TCP during the circle weld', ...
+        'Joint-angle noise 2e-5 rad (17-bit encoder), filtered velocity', ...
+        'Payload error + force + noise at twice the path speed', ...
+        'Actuators limited to 80 % of their nominal peak torque'}, ...
+    'speed_factor', {1, 1, 1, 1, 2, 1}, ...
+    'plant_torch_case', {'nominal_2p25kg', 'heavy_3p25kg', ...
+        'nominal_2p25kg', 'nominal_2p25kg', 'heavy_3p25kg', ...
+        'nominal_2p25kg'}, ...
+    'force_N', {[0 0 0], [0 0 0], [0 20 0], [0 0 0], [0 20 0], [0 0 0]}, ...
+    'force_window_s', {[], [], [10.0 11.0], [], [10.0 11.0], []}, ...
+    'noise_std_rad', {0, 0, 0, 2e-5, 2e-5, 0}, ...
+    'limit_mode', {'datasheet', 'datasheet', 'datasheet', 'datasheet', ...
+        'datasheet', 'fraction_of_peak'}, ...
+    'limit_fraction', {1, 1, 1, 1, 1, 0.8}, ...
+    'requirement', {true, true, true, true, true, false});
+
+% Workspace evidence (workspace_analysis.m): W = f(Q) by uniform sampling
+% of the joint box, and a grid over the task region (plate top face and
+% the clearance plane) solved by damped least squares (dls_ik_pose.m) with
+% the welding torch axis.
+params.workspace.num_samples = 20000;
+params.workspace.random_seed = 7;
+params.workspace.grid_step_m = 0.02;
+
+% Design loop (design_study.m). Design variables x_d swept around rev. C:
+% upper arm (J3 offset) and forearm (J4 offset) lengths. Mass data are
+% stretched from the CAD links at constant mass (CoM and second moments
+% along the link axis scale with the length); actuators and the tool are
+% unchanged. path_stride evaluates every n-th path sample.
+params.design.upper_arm_m = 0.30:0.025:0.40;
+params.design.forearm_m = 0.30:0.025:0.40;
+params.design.path_stride = 2;
 end

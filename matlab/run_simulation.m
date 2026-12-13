@@ -10,6 +10,12 @@
 %    (check_path_collisions). Written to results/week3 (write_week3_results).
 % 3. If Simscape Multibody is available: build/refresh the Simscape model,
 %    simulate it with the same motion, and compare torques (compare_torques).
+% 4. Lesson 10 integrated-design evidence (lesson10_analysis): workspace
+%    W = f(Q) and task-region coverage, closed-loop computed-torque control
+%    with adverse cases, arm-length design study, and the verification
+%    matrix requirement -> test -> metric -> PASS/FAIL
+%    (verification_matrix, project_requirements). Written to
+%    results/lesson10 (write_lesson10_results).
 % Results are saved in results/. Every torque result is labelled with the
 % status of the mass data (PLACEHOLDER / PROVISIONAL / REPORT-READY, see
 % params.dynamics in init_robot_params.m). run_all.m runs the tests, this
@@ -72,6 +78,31 @@ else
     fprintf(['\nSimscape Multibody is not available (or disabled): ' ...
         'skipped the Simscape run.\n']);
 end
+
+%% Lesson 10: workspace, closed-loop control, design loop, verification
+lesson10 = lesson10_analysis(project_result, params);
+evidence = struct();
+evidence.project_result = project_result;
+evidence.workspace = lesson10.workspace;
+evidence.model_report = model_report;
+evidence.dynamics_report = dynamics_report;
+evidence.week3_analysis = week3_analysis;
+evidence.collision_report = collision_report;
+evidence.control = lesson10.control;
+evidence.control_cases = lesson10.control_cases;
+evidence.design = lesson10.design;
+verification = verification_matrix(evidence, params);
+write_lesson10_results(lesson10, verification, params, ...
+    fullfile(results_dir, 'lesson10'), week3_analysis.status);
+fprintf('\nVerification matrix (results/lesson10/verification_matrix.csv):\n');
+for i = 1:numel(verification)
+    fprintf('  %-4s %-8s %s\n', verification(i).id, ...
+        verification(i).status, verification(i).value);
+end
+% Every requirement must pass, except a FAIL accepted as a stated
+% limitation (R10) and R7/R16, which need Simscape / run_all.
+lesson10_ok = all(strcmp({verification.status}, 'PASS') | ...
+    [verification.accepted] | strcmp({verification.status}, 'NOT RUN'));
 
 %% Torque plots
 figure('Name', 'Joint torques', 'Position', [140 80 1100 700]);
@@ -144,6 +175,10 @@ end
 if ~collision_report.passed
     warning('run_simulation:collision', ['A collision check failed; see ' ...
         'results/week3/collision_checks.csv.']);
+end
+if ~lesson10_ok
+    warning('run_simulation:verification', ['A requirement failed; see ' ...
+        'results/lesson10/verification_matrix.csv.']);
 end
 if ~week3_consistent
     warning('run_simulation:week3Sizing', ['torque_analysis and ' ...
