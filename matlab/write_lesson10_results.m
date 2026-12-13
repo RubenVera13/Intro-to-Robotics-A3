@@ -9,8 +9,7 @@ function files = write_lesson10_results(l10, vm, params, out_dir, status)
 %     fig_workspace.png, fig_controller_cases.png, fig_design_study.png
 %     SUMMARY.txt
 %   status is the mass-data label of the run (torque_analysis status).
-%   Pass vm only (l10 = []) to rewrite just the matrix (run_all.m does this
-%   after adding the test results). CSV files are written with fprintf, so
+%   Pass vm only (l10 = []) to rewrite just the matrix files. CSV files are written with fprintf, so
 %   this also runs without table support.
 
 if nargin < 5
