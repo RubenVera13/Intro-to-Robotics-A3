@@ -4,6 +4,10 @@ function report = course_analysis(project_result, torques, params)
 %   exported (smoothed) motion of generate_welding_ik:
 %     Ch. 3  DH forward kinematics (dh_forward_kinematics.m) against the
 %            rigidBodyTree-style chain (forward_kinematics_tip.m);
+%     Ch. 3  standard frames {B},{S},{W},{T},{G} and the WHERE equation
+%            S_T T = inv(B_S T) B_W T W_T T (where_is_tool.m): TCP vs goal
+%            in the station frame, TCP height on the plate; actuator
+%            space theta_m = N q (actuator_space.m);
 %     Ch. 5  geometric Jacobian along the path: rank, smallest singular
 %            value, manipulability, distance to the elbow and wrist
 %            singularities, and the velocity mapping v = J*qd
@@ -45,6 +49,59 @@ else
         sprintf('<= %.0e', c.model_identity_tol_m), ...
         diff_T <= c.model_identity_tol_m);
 end
+
+%% Ch. 3: standard frames and "where is the tool?" (Craig 3.8-3.9)
+% S_T T = inv(B_S T) * B_W T * W_T T, compared with the goal frames
+% S_G T = inv(B_S T) * [R_torch, p_cmd] of the commanded weld path.
+if ~isempty(params.robot.dh_table)
+    T_S_T = where_is_tool(motion.q, params);
+    T_B_S = params.environment.T_base_station;
+    T_fk = forward_kinematics_tip(motion.q, params);
+    diff_where = 0;
+    for k = 1:num_samples
+        diff_where = max(diff_where, max(max(abs( ...
+            T_B_S * T_S_T(:, :, k) - T_fk(:, :, k)))));
+    end
+    add('WHERE: B_S T * S_T T = chain FK (max element diff)', ...
+        sprintf('%.2e', diff_where), ...
+        sprintf('<= %.0e', c.model_identity_tol_m), ...
+        diff_where <= c.model_identity_tol_m);
+
+    R_S_G = T_B_S(1:3, 1:3)' * project_result.R_torch;
+    p_S_G = (project_result.position_m - T_B_S(1:3, 4)') ...
+        * T_B_S(1:3, 1:3);
+    p_S_T = squeeze(T_S_T(1:3, 4, :))';
+    err_pos = vecnorm(p_S_T - p_S_G, 2, 2);
+    err_rot = zeros(num_samples, 1);
+    for k = 1:num_samples
+        Rrel = R_S_G' * T_S_T(1:3, 1:3, k);
+        err_rot(k) = acos(max(-1, min(1, (trace(Rrel) - 1)/2)));
+    end
+    add('TCP {T} vs goal {G} in station frame {S}: position', ...
+        sprintf('%.3f mm', 1e3*max(err_pos)), ...
+        sprintf('<= %.2f mm', 1e3*c.max_position_error_m), ...
+        max(err_pos) <= c.max_position_error_m);
+    add('TCP {T} vs goal {G} in station frame {S}: orientation', ...
+        sprintf('%.3f deg', rad2deg(max(err_rot))), ...
+        sprintf('<= %.1f deg', rad2deg(c.max_orientation_error_rad)), ...
+        max(err_rot) <= c.max_orientation_error_rad);
+    weld = project_result.segment_label ~= "air";
+    height = [0; abs(p_S_T(weld, 3))];   % [0; ...]: no weld samples -> 0
+    add('Weld samples: TCP height above plate (z in {S})', ...
+        sprintf('%.3f mm', 1e3*max(height)), ...
+        sprintf('<= %.2f mm', 1e3*c.max_position_error_m), ...
+        max(height) <= c.max_position_error_m);
+    report.where.T_S_T = T_S_T;
+    report.where.position_error_m = err_pos;
+    report.where.orientation_error_rad = err_rot;
+end
+
+%% Ch. 3: actuator space (theta_m = N q)
+act = actuator_space(motion, params);
+report.actuator_space = table(labels(:), act.gear_ratio(:), ...
+    act.peak_joint_rpm(:), act.peak_motor_rpm(:), ...
+    'VariableNames', {'Joint', 'GearRatio', 'PeakJoint_rpm', ...
+    'PeakMotor_rpm'});
 
 %% Ch. 5: Jacobian, singularities, manipulability, velocity mapping
 jac = analyze_jacobian(motion, params);
@@ -125,6 +182,8 @@ fprintf(['Path extremes: min manipulability %.4g, min position ' ...
     'alignment) %.1f deg.\n'], jac.min_manipulability, ...
     jac.min_manip_position, jac.max_cond_position, jac.min_elbow_sin, ...
     jac.min_wrist_align_deg);
+fprintf('Actuator space (motor = gear ratio x joint), nominal path:\n');
+disp(report.actuator_space);
 fprintf('Peak torque terms per joint (mass properties: %s):\n', mp.source);
 disp(summary);
 if report.passed

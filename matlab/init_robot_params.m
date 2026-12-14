@@ -132,6 +132,10 @@ params.dynamics.actuator.cont_torque_N_m = [15 75 35 4.2 4.2 4.2 2.0];
 params.dynamics.actuator.max_speed_rpm = [96 45 90 60 60 60 60];
 params.dynamics.actuator.rotor_inertia_out_kg_m2 = ...
     [0.17 4.1 1.0 0.067 0.067 0.067 0.029];
+% Gear ratio N of each harmonic drive (the number after the frame size in
+% the model name). Actuator space (Craig Sec. 3.6): motor angle
+% theta_m = N .* q, motor speed = N .* qd; see actuator_space.m.
+params.dynamics.actuator.gear_ratio = [50 100 50 100 100 100 100];
 % Required margin: datasheet value >= safety_factor * requirement.
 params.dynamics.actuator.safety_factor = 1.5;
 % Path speed factors checked by check_actuator_sizing and torque_analysis
@@ -218,6 +222,12 @@ params.environment.workpiece_center_m = [0.45 0.00 0.25];
 % (the TCP runs on that face), so the plate fills z = 0.23 .. 0.25 m. It
 % covers the three shapes (x 0.315 .. 0.555, y -0.185 .. 0.195) with margin.
 params.environment.workpiece_size_m = [0.30 0.45 0.02];
+% Station frame {S} (Craig Sec. 3.8): origin at the centre of the plate's
+% top face, axes parallel to the base frame {B}, so B_S T = Trans(center).
+% Every commanded weld pose is a goal frame {G} given relative to {S};
+% where_is_tool.m evaluates S_T T = inv(B_S T) * B_W T * W_T T (eq. 3.18).
+params.environment.T_base_station = ...
+    [eye(3), params.environment.workpiece_center_m(:); 0 0 0 1];
 % Table under the plate, [xmin xmax ymin ymax zmin zmax] [m]. ASSUMED
 % fixture (not in the CAD): a 0.6 x 0.8 m bench from the floor (z = 0, the
 % robot base plane) up to the plate's underside.
