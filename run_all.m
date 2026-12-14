@@ -3,7 +3,9 @@
 %     run('run_all.m')
 % It
 %   1. records the environment (MATLAB and toolbox versions, git commit,
-%      mass-data status) in results/environment.txt;
+%      mass-data status) in results/environment.txt; "(uncommitted changes)"
+%      after the commit means a tracked or new file outside results/ differs
+%      from that commit;
 %   2. runs the test suites in tests/ (core MATLAB, course model, dynamics);
 %   3. runs matlab/run_simulation.m: path, IK, MATLAB and Simscape torques,
 %      course-model checks, the torque and sizing analysis (results/torque_sizing) and the
@@ -38,7 +40,16 @@ params_env = init_robot_params();
 if git_status ~= 0
     git_commit = 'unknown (git not found)';
 end
-[~, git_dirty] = system(sprintf('git -C "%s" status --porcelain', repo_root));
+% Dirty-tree check. results/ is excluded because run_all.m itself rewrites
+% every file there, so a previous run would otherwise mark a clean checkout
+% as modified. Any change to source, parameter, test, CAD or .slx files is
+% still reported. The pathspec is in double quotes so it works in cmd.exe
+% (MATLAB's system() on Windows), PowerShell, and sh.
+[dirty_status, git_dirty] = system(sprintf( ...
+    'git -C "%s" status --porcelain -- . ":(exclude)results"', repo_root));
+if dirty_status ~= 0
+    git_dirty = '';   % git missing: the commit line already says "unknown"
+end
 env_lines = {
     sprintf('Run started: %s', char(datetime('now', ...
         'Format', 'yyyy-MM-dd HH:mm:ss')))
