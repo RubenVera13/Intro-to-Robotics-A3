@@ -142,7 +142,7 @@ params.dynamics.actuator.safety_factor = 1.5;
 % (1 = nominal path; 2 = the same path in half the time).
 params.dynamics.actuator.speed_factors = [0.5 1 2];
 
-% Week 3 torque analysis (torque_analysis.m): tool-package cases for the
+% Torque and sizing analysis (torque_analysis.m): tool-package cases for the
 % torch-mass sensitivity. Each case replaces the 'torch' row of the CAD
 % CSV on link 7 (set_tool_payload.m). com_z_m = [] keeps the CSV CoM;
 % rod_length_m = [] scales the CSV inertia with the mass (same geometry),
@@ -198,7 +198,7 @@ if strcmpi(params.dynamics.source, 'cad') && ...
     params.dynamics.cad.inertia_com_kg_m2 = cad.inertia_com_kg_m2;
     params.dynamics.cad.components = cad.components;
 end
-% Status of the mass data, printed on every Week 3 result. Set report_ready
+% Status of the mass data, printed on every torque and sizing result. Set report_ready
 % to true only when the CSV holds the SolidWorks rev. C mass properties (or
 % they have been checked to match this reference CSV) AND run_all.m passes
 % in MATLAB. Until then torques are labelled PROVISIONAL.
@@ -328,9 +328,9 @@ params.checks.velocity_map_tol_m_s = 1e-3;
 % Warn when the path comes this close to a singular configuration.
 params.checks.min_sigma_warn = 0.02;
 
-%% Lesson 10: requirements, controller, workspace and design loop
+%% Design verification (course Lesson 10): requirements, controller, workspace and design loop
 % Requirement thresholds that are new with the integrated-design stage
-% (lesson10_analysis.m, verification_matrix.m). The other requirements
+% (design_verification_analysis.m, verification_matrix.m). The other requirements
 % reuse the thresholds above; project_requirements.m lists them all.
 % Path reach: wrist center at most this fraction of the shoulder-to-wrist
 % reach (keeps the elbow away from the stretched-arm singularity).
@@ -351,12 +351,12 @@ params.checks.control_settle_time_s = 0.5;
 %   e''' + 3 wn e'' + 3 wn^2 e' + wn^3 e = 0  (triple pole at -wn),
 % so Kd = 3 wn, Kp = 3 wn^2, Ki = wn^3 act on e = q_ref - q_measured.
 params.control.dt_s = 1e-3;                 % controller and integrator step
-params.control.wn_rad_s = 50;            % chosen by the design loop, see docs/LESSON10_VERIFICATION.md
+params.control.wn_rad_s = 50;            % chosen by the design loop, see docs/DESIGN_VERIFICATION.md
 params.control.velocity_filter_hz = 50;     % first-order filter on d(q)/dt
 params.control.random_seed = 13;            % sensor noise is reproducible
 params.control.settle_band_m = 0.1e-3;      % TCP band for settling time
 params.control.store_every = 10;            % keep every 10th step (10 ms)
-% Adverse cases (lesson 10, slide 10). Fields:
+% Adverse cases (course Lesson 10, slide 10). Fields:
 %   speed_factor       path time scaling (2 = same path in half the time)
 %   plant_torch_case   tool package of the simulated robot (name in
 %                      params.analysis.torch_cases); the controller always

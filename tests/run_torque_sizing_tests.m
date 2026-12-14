@@ -1,6 +1,6 @@
-function run_analysis_tests()
-%RUN_ANALYSIS_TESTS Tests of the Week 3 analysis functions.
-% Run from the repository root:  run('tests/run_analysis_tests.m')
+function run_torque_sizing_tests()
+%RUN_TORQUE_SIZING_TESTS Tests of the torque and sizing analysis functions.
+% Run from the repository root:  run('tests/run_torque_sizing_tests.m')
 % Core MATLAB only (also runs in GNU Octave): set_tool_payload,
 % static_gravity_worst, torque_analysis and check_path_collisions are
 % checked against hand calculations and identities on a synthetic motion.

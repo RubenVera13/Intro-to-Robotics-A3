@@ -3,7 +3,7 @@ function ds = design_study(params, path_position_m, R_torch, opts)
 %   ds = DESIGN_STUDY(params, path_position_m, R_torch) evaluates the weld
 %   path for every combination of upper-arm length (J3 offset,
 %   params.design.upper_arm_m) and forearm length (J4 offset,
-%   params.design.forearm_m) - the design variables x_d of lesson 10 - and
+%   params.design.forearm_m) - the design variables x_d of the course Lesson 10 design loop - and
 %   checks each design against the constraints g_i(x_d) <= 0 that the
 %   project requirements impose:
 %     g1  path solvable by IK inside the joint limits (DLS, dls_ik_pose.m),

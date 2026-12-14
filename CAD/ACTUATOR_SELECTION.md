@@ -117,7 +117,7 @@ report's limitations:
   With the real length the wrist static torques would be roughly three times
   larger (lever 0.45 m against about 0.12 m to the CoM), so state this as a
   limitation in the report.
-  Week 3 bound (`torque_analysis.m`, case `long_tool_2p25kg`: 2.25 kg as a
+  Torque-analysis bound (`torque_analysis.m`, case `long_tool_2p25kg`: 2.25 kg as a
   uniform 0.45 m rod, CoM 0.33 m beyond J7; confirmed in MATLAB R2026b on
   2026-12-03): the J4–J6 static worst case reaches about 7.4 N·m against the
   FHA-11C maximum of 11 N·m, a margin of 1.49, just under the 1.5 rule. All

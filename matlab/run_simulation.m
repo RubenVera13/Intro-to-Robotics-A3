@@ -4,18 +4,18 @@
 % 2b. Course-model checks (course_analysis): DH forward kinematics,
 %    Jacobian singularity/manipulability, own Newton-Euler and Lagrange
 %    mass matrix against the toolbox, and the M*qdd + V + G split.
-% 2c. Week 3 analysis: torque statistics, gravity vs. motion, per shape,
+% 2c. Torque and sizing analysis: torque statistics, gravity vs. motion, per shape,
 %    path-speed and tool-package sensitivity, motor sizing
 %    (torque_analysis), and collision clearance along the path
-%    (check_path_collisions). Written to results/week3 (write_week3_results).
+%    (check_path_collisions). Written to results/torque_sizing (write_torque_sizing_results).
 % 3. If Simscape Multibody is available: build/refresh the Simscape model,
 %    simulate it with the same motion, and compare torques (compare_torques).
-% 4. Lesson 10 integrated-design evidence (lesson10_analysis): workspace
+% 4. Integrated design verification (design_verification_analysis): workspace
 %    W = f(Q) and task-region coverage, closed-loop computed-torque control
 %    with adverse cases, arm-length design study, and the verification
 %    matrix requirement -> test -> metric -> PASS/FAIL
 %    (verification_matrix, project_requirements). Written to
-%    results/lesson10 (write_lesson10_results).
+%    results/design_verification (write_design_verification_results).
 % Results are saved in results/. Every torque result is labelled with the
 % status of the mass data (PLACEHOLDER / PROVISIONAL / REPORT-READY, see
 % params.dynamics in init_robot_params.m). run_all.m runs the tests, this
@@ -47,20 +47,20 @@ sizing = check_actuator_sizing(project_result.robot, motion, torques, ...
 %% Course-model checks (DH, Jacobian, Newton-Euler, Lagrange)
 model_report = course_analysis(project_result, torques, params);
 
-%% Week 3: torque analysis, motor sizing, collision clearance
-week3_analysis = torque_analysis(project_result, params);
+%% Torque sizing: torque analysis, motor sizing, collision clearance
+torque_sizing = torque_analysis(project_result, params);
 collision_report = check_path_collisions(motion.q, params);
-week3_tables = write_week3_results(week3_analysis, collision_report, ...
-    params, fullfile(results_dir, 'week3'));
+torque_sizing_tables = write_torque_sizing_results(torque_sizing, collision_report, ...
+    params, fullfile(results_dir, 'torque_sizing'));
 % The Newton-Euler sizing of the nominal tool package must reproduce
 % check_actuator_sizing (inverseDynamics) exactly: same rules, same data.
-nominal_sizing = week3_analysis.sizing(week3_analysis.nominal_torch_index);
+nominal_sizing = torque_sizing.sizing(torque_sizing.nominal_torch_index);
 sizing_diff = max(abs([nominal_sizing.margin_peak - ...
     sizing.joints.MarginPeak', nominal_sizing.margin_rms - ...
     sizing.joints.MarginRMS']));
-week3_consistent = sizing_diff < 1e-6;
-fprintf('Week 3 sizing vs. check_actuator_sizing: max margin diff %.2e (%s)\n', ...
-    sizing_diff, char(string(week3_consistent)));
+sizing_consistent = sizing_diff < 1e-6;
+fprintf('Torque/sizing analysis vs. check_actuator_sizing: max margin diff %.2e (%s)\n', ...
+    sizing_diff, char(string(sizing_consistent)));
 
 %% Simscape inverse dynamics
 sim_result = [];
@@ -79,29 +79,29 @@ else
         'skipped the Simscape run.\n']);
 end
 
-%% Lesson 10: workspace, closed-loop control, design loop, verification
-lesson10 = lesson10_analysis(project_result, params);
+%% Design verification: workspace, closed-loop control, design loop, verification
+dv = design_verification_analysis(project_result, params);
 evidence = struct();
 evidence.project_result = project_result;
-evidence.workspace = lesson10.workspace;
+evidence.workspace = dv.workspace;
 evidence.model_report = model_report;
 evidence.dynamics_report = dynamics_report;
-evidence.week3_analysis = week3_analysis;
+evidence.torque_sizing = torque_sizing;
 evidence.collision_report = collision_report;
-evidence.control = lesson10.control;
-evidence.control_cases = lesson10.control_cases;
-evidence.design = lesson10.design;
+evidence.control = dv.control;
+evidence.control_cases = dv.control_cases;
+evidence.design = dv.design;
 verification = verification_matrix(evidence, params);
-write_lesson10_results(lesson10, verification, params, ...
-    fullfile(results_dir, 'lesson10'), week3_analysis.status);
-fprintf('\nVerification matrix (results/lesson10/verification_matrix.csv):\n');
+write_design_verification_results(dv, verification, params, ...
+    fullfile(results_dir, 'design_verification'), torque_sizing.status);
+fprintf('\nVerification matrix (results/design_verification/verification_matrix.csv):\n');
 for i = 1:numel(verification)
     fprintf('  %-4s %-8s %s\n', verification(i).id, ...
         verification(i).status, verification(i).value);
 end
 % Every requirement must pass, except a FAIL accepted as a stated
 % limitation (R10) and R7/R16, which need Simscape / run_all.
-lesson10_ok = all(strcmp({verification.status}, 'PASS') | ...
+verification_ok = all(strcmp({verification.status}, 'PASS') | ...
     [verification.accepted] | strcmp({verification.status}, 'NOT RUN'));
 
 %% Torque plots
@@ -174,21 +174,21 @@ if ~model_report.passed
 end
 if ~collision_report.passed
     warning('run_simulation:collision', ['A collision check failed; see ' ...
-        'results/week3/collision_checks.csv.']);
+        'results/torque_sizing/collision_checks.csv.']);
 end
-if ~lesson10_ok
+if ~verification_ok
     warning('run_simulation:verification', ['A requirement failed; see ' ...
-        'results/lesson10/verification_matrix.csv.']);
+        'results/design_verification/verification_matrix.csv.']);
 end
-if ~week3_consistent
-    warning('run_simulation:week3Sizing', ['torque_analysis and ' ...
+if ~sizing_consistent
+    warning('run_simulation:sizingMismatch', ['torque_analysis and ' ...
         'check_actuator_sizing disagree; check the mass data.']);
 end
 if ~isempty(dynamics_report) && ~dynamics_report.passed
     warning('run_simulation:dynamicsMismatch', ...
         'Simscape and MATLAB torques disagree; see the comparison table.');
 end
-fprintf('Torque results status: %s.\n', week3_analysis.status);
+fprintf('Torque results status: %s.\n', torque_sizing.status);
 if strcmp(mass_props.source, 'placeholder')
     fprintf(['Note: torques use placeholder mass properties. Enter the ' ...
         'CAD values in init_robot_params.m before reporting them.\n']);

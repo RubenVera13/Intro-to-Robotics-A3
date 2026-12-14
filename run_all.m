@@ -6,9 +6,9 @@
 %      mass-data status) in results/environment.txt;
 %   2. runs the test suites in tests/ (core MATLAB, course model, dynamics);
 %   3. runs matlab/run_simulation.m: path, IK, MATLAB and Simscape torques,
-%      course-model checks, the Week 3 analysis (results/week3) and the
-%      lesson 10 stage (workspace, closed-loop control, design study,
-%      verification matrix in results/lesson10);
+%      course-model checks, the torque and sizing analysis (results/torque_sizing) and the
+%      integrated design verification stage (workspace, closed-loop control, design study,
+%      verification matrix in results/design_verification);
 %   4. prints one pass/fail line per stage and saves the console output in
 %      results/run_all_log.txt.
 % A failing test suite does not stop the run; the summary at the end says
@@ -64,7 +64,7 @@ fprintf('%s\n', env_lines{:});
 
 %% 2. Tests
 suites = {'run_core_tests', 'run_model_tests', 'run_dynamics_tests', ...
-    'run_analysis_tests', 'run_lesson10_tests'};
+    'run_torque_sizing_tests', 'run_design_verification_tests'};
 stage_names = {};
 stage_passed = [];
 for i = 1:numel(suites)
@@ -85,13 +85,13 @@ fprintf('\n===== matlab/run_simulation.m =====\n');
 try
     run(fullfile(repo_root, 'matlab', 'run_simulation.m'));
     pipeline_ok = ik_report.passed && model_report.passed && ...
-        collision_report.passed && week3_consistent && lesson10_ok && ...
+        collision_report.passed && sizing_consistent && verification_ok && ...
         (isempty(dynamics_report) || dynamics_report.passed);
 catch err
     fprintf(2, 'FAILED: %s\n', err.message);
     pipeline_ok = false;
 end
-stage_names{end+1} = 'run_simulation (IK, course, Week 3, Simscape, lesson 10)';
+stage_names{end+1} = 'run_simulation (IK, course, torque sizing, Simscape, design verification)';
 stage_passed(end+1) = pipeline_ok;
 
 % R16 of the verification matrix: the test suites of this run.
@@ -99,9 +99,9 @@ if exist('verification', 'var') && exist('evidence', 'var')
     evidence.tests = struct('names', {stage_names(1:numel(suites))}, ...
         'passed', logical(stage_passed(1:numel(suites))));
     verification = verification_matrix(evidence, params);
-    % Rewrite every lesson 10 file, so SUMMARY.txt shows R16 as well.
-    write_lesson10_results(lesson10, verification, params, ...
-        fullfile(results_dir, 'lesson10'), week3_analysis.status);
+    % Rewrite every design verification file, so SUMMARY.txt shows R16 as well.
+    write_design_verification_results(dv, verification, params, ...
+        fullfile(results_dir, 'design_verification'), torque_sizing.status);
 end
 
 %% 4. Summary
@@ -114,12 +114,12 @@ for i = 1:numel(stage_names)
     end
     fprintf('  %-55s %s\n', stage_names{i}, mark);
 end
-if exist('week3_analysis', 'var')
-    fprintf('Torque results status: %s (see results/week3/SUMMARY.txt)\n', ...
-        week3_analysis.status);
+if exist('torque_sizing', 'var')
+    fprintf('Torque results status: %s (see results/torque_sizing/SUMMARY.txt)\n', ...
+        torque_sizing.status);
 end
 if exist('verification', 'var')
-    fprintf('Verification matrix: %d PASS, %d FAIL (%d accepted limitation), %d NOT RUN (results/lesson10/verification_matrix.csv)\n', ...
+    fprintf('Verification matrix: %d PASS, %d FAIL (%d accepted limitation), %d NOT RUN (results/design_verification/verification_matrix.csv)\n', ...
         nnz(strcmp({verification.status}, 'PASS')), ...
         nnz(strcmp({verification.status}, 'FAIL')), ...
         nnz([verification.accepted]), ...

@@ -350,7 +350,7 @@ the CSV, and re-run (the Dec 5 iteration).
 
 Commit `CAD/mass_properties.csv` and the edited `init_robot_params.m`
 together. From that commit on, the torques are CAD-based. They become
-report results only after the limits are confirmed and the Week 3
+report results only after the limits are confirmed and the torque and sizing
 analysis is run.
 
 ## 9. Fallback (decide on Thu Dec 4)
