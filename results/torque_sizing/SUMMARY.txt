@@ -1,4 +1,4 @@
-Torque and sizing analysis, 2026-12-14 11:30
+Torque and sizing analysis, 2026-12-14 22:20
 STATUS: REPORT-READY (CAD rev. C, SolidWorks rebuild 2026-12-07 (15/15 parts and 14/14 interference poses PASS), confirmed)
 Mass data: cad, moving mass 25.73 kg (nominal tool package 2.25 kg). Model TCP 0.15 m beyond J7; the real tool (~0.45 m) is a stated limitation.
 
