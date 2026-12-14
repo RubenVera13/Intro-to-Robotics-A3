@@ -102,6 +102,9 @@ if exist('verification', 'var') && exist('evidence', 'var')
     % Rewrite every design verification file, so SUMMARY.txt shows R16 as well.
     write_design_verification_results(dv, verification, params, ...
         fullfile(results_dir, 'design_verification'), torque_sizing.status);
+    r16 = verification(strcmp({verification.id}, 'R16'));
+    fprintf('\nVerification matrix updated with R16: %s %s\n', ...
+        r16.status, r16.value);
 end
 
 %% 4. Summary
