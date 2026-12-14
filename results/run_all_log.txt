@@ -1,5 +1,5 @@
-Run started: 2026-12-14 11:29:42
-Git commit: 73ccaea2d9d5306d062b1c74175ffe0646d3cfa1 (uncommitted changes)
+Run started: 2026-12-14 22:20:08
+Git commit: fbedfbeb819e9e78e03f3c9b1767b22fe8c61d1c (uncommitted changes)
 Computer: PCWIN64
 MATLAB: 26.2.0.3433840 (R2026b) Update 1
 Mass data: cad, CAD revision C, SolidWorks rebuild 2026-12-07 (15/15 parts and 14/14 interference poses PASS), report_ready = 1
@@ -242,9 +242,8 @@ Collision checks (2311 poses):
     {'Torch body clearance to workpiece, table, floor'               }     2.7568         2       {'torch_cone vs workpiece'   }    true  
     {'Self-collision screen (cylinder envelopes, non-adjacent links)'}     48.607         0       {'link3_flange vs link5_ring'}    true  
 
-Torque and sizing results written to C:\Users\ruben\Intro-to-Robotics-A3\matlab\..\results\torque_sizing
+Torque and sizing results written to C:\Users\ruben\A3-freeze\matlab\..\results\torque_sizing
 Torque/sizing analysis vs. check_actuator_sizing: max margin diff 3.55e-15 (true)
-Saved Simscape model: C:\Users\ruben\Intro-to-Robotics-A3\matlab\..\simulink\welding_robot.slx
 Running Simscape inverse dynamics (welding_robot)...
 
 === Simscape vs MATLAB inverse dynamics ===
@@ -274,7 +273,7 @@ combined_x2        RMS 0.0791 mm, peak 0.6301 mm, peak shoulder 109.6 N*m, satur
 saturation_stress  RMS 499.5482 mm, peak 1002.1676 mm, peak shoulder 45.5 N*m, saturated 96.8 %, peak power 293 W (3 s)
 
 --- Design verification: design study (arm lengths) ---
-25 of 25 designs feasible; rev. C Phi = 0.506; best feasible Phi = 0.486 at upper arm 0.325 m, forearm 0.325 m (9 s)
+25 of 25 designs feasible; rev. C Phi = 0.506; best feasible Phi = 0.486 at upper arm 0.325 m, forearm 0.325 m (11 s)
 
 Verification matrix (results/design_verification/verification_matrix.csv):
   R1   PASS     0.0122 mm, 0.0000 deg
@@ -301,7 +300,7 @@ Torque results status: REPORT-READY.
 
 Verification matrix updated with R16: PASS 5 of 5 suites
 
-===== run_all summary (135 s) =====
+===== run_all summary (148 s) =====
   tests/run_core_tests                                    PASS
   tests/run_model_tests                                   PASS
   tests/run_dynamics_tests                                PASS
