@@ -1,5 +1,5 @@
-Run started: 2026-12-07 17:20:46
-Git commit: 8002c2e248b96d6b8e41d6d2aa15819c0e3d8ba9 (uncommitted changes)
+Run started: 2026-12-14 11:29:42
+Git commit: 73ccaea2d9d5306d062b1c74175ffe0646d3cfa1 (uncommitted changes)
 Computer: PCWIN64
 MATLAB: 26.2.0.3433840 (R2026b) Update 1
 Mass data: cad, CAD revision C, SolidWorks rebuild 2026-12-07 (15/15 parts and 14/14 interference poses PASS), report_ready = 1
@@ -31,6 +31,10 @@ Static torques: J'F = Newton-Euler; shoulder -72.294 N*m.
 Mass matrix: Newton-Euler = Lagrange, symmetric, positive definite.
 Power balance dK/dt = qd'(tau - G): error 6.00e-03 W of 7.59 W.
 Velocity terms: Newton-Euler = Lagrange (4.0e-10 N*m).
+WHERE equation and closed-form wrist centre (6.7e-16, 2.2e-16).
+Actuator space: theta_m = N q with N = [50 100 50 100 100 100 100].
+Closed-form IK: 8 branches per q4 reach the pose (8.3e-16), recovers q (9.4e-14), null space in the wrist (2.4e-15).
+analyze_inverse_kinematics: branch waist front, elbow +, wrist +, q4 range >= 245 deg.
 All model tests passed.
 
 ===== tests/run_dynamics_tests.m =====
@@ -41,7 +45,7 @@ Waist inertia with arm horizontal: 4.4573 kg*m^2
 Own Jacobian, Newton-Euler, M, V and J'F gravity match the toolbox.
 All dynamics tests passed.
 
-===== tests/run_analysis_tests.m =====
+===== tests/run_torque_sizing_tests.m =====
 Nominal tool case reproduces CSV link 7.
 Tool cases: mass, CoM and inertia match hand calculations.
 Time-scaling identity tau(s) = G + s^2 (M qdd + V) holds.
@@ -49,6 +53,15 @@ Static worst case: shoulder 72.32 N*m (horizontal 72.29 N*m).
 torque_analysis checks passed.
 check_path_collisions checks passed.
 All analysis tests passed.
+
+===== tests/run_design_verification_tests.m =====
+arm_dynamics_terms matches Newton-Euler, Lagrange and J.
+dls_ik_pose checks passed.
+closed_loop_sim checks passed.
+workspace_analysis checks passed.
+design_study checks passed.
+verification_matrix checks passed.
+All design verification tests passed.
 
 ===== matlab/run_simulation.m =====
 Path reach: up to 77% of the shoulder-to-wrist reach.
@@ -107,24 +120,47 @@ Path peak = max over speed factors [0.5 1 2], incl. rotor inertia; RMS = nominal
 
 All selected actuators meet the requirements.
 
-=== Course-model checks (DH, Jacobian, Newton-Euler, Lagrange) ===
-                     <strong>Check</strong>                              <strong>Value</strong>               <strong>Threshold</strong>       <strong>Passed</strong>
-    <strong>________________________________________</strong>    <strong>______________________</strong>    <strong>______________</strong>    <strong>______</strong>
+=== Course-model checks (DH, WHERE, closed-form IK, Jacobian, Newton-Euler, Lagrange) ===
+                                  <strong>Check</strong>                                                          <strong>Value</strong>                             <strong>Threshold</strong>       <strong>Passed</strong>
+    <strong>__________________________________________________________________</strong>    <strong>___________________________________________________</strong>    <strong>______________</strong>    <strong>______</strong>
 
-    "DH FK = chain FK (max element diff)"       "7.22e-16"                "<= 1e-09"        true  
-    "Jacobian full rank (6) on every sample"    "2311 of 2311 samples"    "all"             true  
-    "Smallest singular value of J"              "0.1788 (t = 8.20 s)"     ">= 0.020"        true  
-    "Velocity map |J_v qd - dp/dt|"             "4.07e-05 m/s"            "<= 1e-03 m/s"    true  
-    "Own Newton-Euler = inverseDynamics"        "2.84e-14 N*m"            "<= 1e-08 N*m"    true  
-    "M qdd + V + G = inverseDynamics"           "2.13e-14 N*m"            "<= 1e-08 N*m"    true  
-    "M symmetric (max |M - M'|)"                "5.55e-16"                "<= 1e-10"        true  
-    "M positive definite (min eigenvalue)"      "0.0003 kg*m^2"           "> 0"             true  
-    "M Newton-Euler = M Lagrange"               "1.78e-15"                "<= 1e-08"        true  
-    "Gravity -sum J_c'(m g) = gravityTorque"    "1.42e-14 N*m"            "<= 1e-08 N*m"    true  
-    "M Lagrange = massMatrix"                   "1.78e-15"                "<= 1e-08"        true  
+    "DH FK = chain FK (max element diff)"                                 "7.22e-16"                                             "<= 1e-09"        true  
+    "WHERE: B_S T * S_T T = chain FK (max element diff)"                  "7.22e-16"                                             "<= 1e-09"        true  
+    "TCP {T} vs goal {G} in station frame {S}: position"                  "0.012 mm"                                             "<= 0.50 mm"      true  
+    "TCP {T} vs goal {G} in station frame {S}: orientation"               "0.000 deg"                                            "<= 1.0 deg"      true  
+    "Weld samples: TCP height above plate (z in {S})"                     "0.002 mm"                                             "<= 0.50 mm"      true  
+    "IK existence: wrist centre in reachable shell (max |cos q3|)"        "0.561"                                                "< 1"             true  
+    "Closed-form (Pieper) IK = path joints on reached pose (max |dq|)"    "8.88e-16 rad"                                         "<= 1e-09 rad"    true  
+    "Closed-form IK on commanded goals vs numerical IK (max |dq|)"        "0.0023 deg"                                           "<= 0.1 deg"      true  
+    "All 8 branches and q4 self-motion reach the pose (max diff)"         "7.77e-16"                                             "<= 1e-09"        true  
+    "Numerical IK stays on one closed-form branch"                        "waist front, elbow +, wrist +; 1-1 of 8 in limits"    "one branch"      true  
+    "Redundancy: J null space in wrist only (max |n_1..3|)"               "8.61e-16"                                             "<= 1e-09"        true  
+    "Jacobian full rank (6) on every sample"                              "2311 of 2311 samples"                                 "all"             true  
+    "Smallest singular value of J"                                        "0.1788 (t = 8.20 s)"                                  ">= 0.020"        true  
+    "Velocity map |J_v qd - dp/dt|"                                       "4.07e-05 m/s"                                         "<= 1e-03 m/s"    true  
+    "Own Newton-Euler = inverseDynamics"                                  "2.84e-14 N*m"                                         "<= 1e-08 N*m"    true  
+    "M qdd + V + G = inverseDynamics"                                     "2.13e-14 N*m"                                         "<= 1e-08 N*m"    true  
+    "M symmetric (max |M - M'|)"                                          "5.55e-16"                                             "<= 1e-10"        true  
+    "M positive definite (min eigenvalue)"                                "0.0003 kg*m^2"                                        "> 0"             true  
+    "M Newton-Euler = M Lagrange"                                         "1.78e-15"                                             "<= 1e-08"        true  
+    "Gravity -sum J_c'(m g) = gravityTorque"                              "1.42e-14 N*m"                                         "<= 1e-08 N*m"    true  
+    "M Lagrange = massMatrix"                                             "1.78e-15"                                             "<= 1e-08"        true  
 
+Closed-form IK: path branch waist front, elbow +, wrist +; q4 self-motion inside the joint limits spans at least 258 deg on every sampled pose.
 Path extremes: min manipulability 0.04486, min position manipulability 0.05275 m^3, max position condition number 2.6,
 min |sin q3| (elbow stretch) 0.827, min J4-J7 angle (wrist alignment) 30.7 deg.
+Actuator space (motor = gear ratio x joint), nominal path:
+          <strong>Joint</strong>          <strong>GearRatio</strong>    <strong>PeakJoint_rpm</strong>    <strong>PeakMotor_rpm</strong>
+    <strong>_________________</strong>    <strong>_________</strong>    <strong>_____________</strong>    <strong>_____________</strong>
+
+    {'Waist'        }        50          8.2567           412.83    
+    {'Shoulder'     }       100          6.4372           643.72    
+    {'UpperElbow'   }        50          9.3594           467.97    
+    {'ArmTwist'     }       100          2.1463           214.63    
+    {'WristInboard' }       100          3.7055           370.55    
+    {'WristOutboard'}       100          3.3474           334.74    
+    {'ToolInterface'}       100          6.2533           625.33    
+
 Peak torque terms per joint (mass properties: cad):
           <strong>Joint</strong>          <strong>PeakInertial_N_m</strong>    <strong>PeakVelocity_N_m</strong>    <strong>PeakGravity_N_m</strong>
     <strong>_________________</strong>    <strong>________________</strong>    <strong>________________</strong>    <strong>_______________</strong>
@@ -139,7 +175,7 @@ Peak torque terms per joint (mass properties: cad):
 
 All course-model checks passed.
 
-=== Week 3 torque analysis ===
+=== Torque and sizing analysis ===
 STATUS: REPORT-READY (CAD rev. C, SolidWorks rebuild 2026-12-07 (15/15 parts and 14/14 interference poses PASS), confirmed)
 Mass data: cad, moving mass 25.73 kg (nominal tool package 2.25 kg). Model TCP 0.15 m beyond J7; the real tool (~0.45 m) is a stated limitation.
 
@@ -206,8 +242,9 @@ Collision checks (2311 poses):
     {'Torch body clearance to workpiece, table, floor'               }     2.7568         2       {'torch_cone vs workpiece'   }    true  
     {'Self-collision screen (cylinder envelopes, non-adjacent links)'}     48.607         0       {'link3_flange vs link5_ring'}    true  
 
-Week 3 results written to C:\Users\ruben\Intro-to-Robotics-A3\matlab\..\results\week3
-Week 3 sizing vs. check_actuator_sizing: max margin diff 3.55e-15 (true)
+Torque and sizing results written to C:\Users\ruben\Intro-to-Robotics-A3\matlab\..\results\torque_sizing
+Torque/sizing analysis vs. check_actuator_sizing: max margin diff 3.55e-15 (true)
+Saved Simscape model: C:\Users\ruben\Intro-to-Robotics-A3\matlab\..\simulink\welding_robot.slx
 Running Simscape inverse dynamics (welding_robot)...
 
 === Simscape vs MATLAB inverse dynamics ===
@@ -225,16 +262,52 @@ Running Simscape inverse dynamics (welding_robot)...
 Simscape TCP max deviation from path: 0.0122 mm (limit 1.00 mm)
 Simscape and MATLAB dynamics agree.
 
+--- Design verification: workspace evidence ---
+Task grid: 100.0 % of 736 points reached with the torch axis; min sigma 0.1283; path reach ratio 0.766 (1 s)
+
+--- Design verification: closed-loop controller cases ---
+nominal            RMS 0.0118 mm, peak 0.0331 mm, peak shoulder 57.2 N*m, saturated 0.0 %, peak power 47 W (3 s)
+payload_error      RMS 0.0101 mm, peak 0.1014 mm, peak shoulder 62.5 N*m, saturated 0.0 %, peak power 54 W (3 s)
+disturbance        RMS 0.0441 mm, peak 0.6202 mm, peak shoulder 57.2 N*m, saturated 0.0 %, peak power 47 W (3 s)
+sensor_noise       RMS 0.0134 mm, peak 0.0398 mm, peak shoulder 76.4 N*m, saturated 0.0 %, peak power 64 W (3 s)
+combined_x2        RMS 0.0791 mm, peak 0.6301 mm, peak shoulder 109.6 N*m, saturated 0.0 %, peak power 139 W (1 s)
+saturation_stress  RMS 499.5482 mm, peak 1002.1676 mm, peak shoulder 45.5 N*m, saturated 96.8 %, peak power 293 W (3 s)
+
+--- Design verification: design study (arm lengths) ---
+25 of 25 designs feasible; rev. C Phi = 0.506; best feasible Phi = 0.486 at upper arm 0.325 m, forearm 0.325 m (9 s)
+
+Verification matrix (results/design_verification/verification_matrix.csv):
+  R1   PASS     0.0122 mm, 0.0000 deg
+  R2   PASS     none (closest 25.8 deg)
+  R3   PASS     0.562 deg
+  R4   PASS     0.766; 100.0 % of 736 points
+  R5   PASS     path 0.1788, task grid 0.1283
+  R6   PASS     21 of 21 course-model checks pass
+  R7   PASS     max diff 6.53e-12 N*m, TCP 0.0122 mm
+  R8   PASS     1.97 (RMS, UpperElbow)
+  R9   PASS     1.68 (RMS, UpperElbow)
+  R10  FAIL     1.48 (peak, WristInboard)
+  R11  PASS     35.7 / 2.8 / 48.6 mm
+  R12  PASS     0.0791 / 0.6301 mm (worst: combined_x2)
+  R13  PASS     0.140 s
+  R14  PASS     0.00 %
+  R15  PASS     25 of 25 designs feasible; rev. C Phi = 0.506, best Phi = 0.486 at 0.325/0.325 m
+  R16  NOT RUN  (test suites; evaluated afterwards by run_all.m)
+
 Run completed: 2311 samples, 23.10 s of motion.
 Peak |torque| per joint [N*m]: [2.97 51.21 20.31 1.15 1.41 0.5 0]
 Saved results/joint_motion.*, results/joint_torques.* and results/course_analysis*.
 Torque results status: REPORT-READY.
 
-===== run_all summary (55 s) =====
+Verification matrix updated with R16: PASS 5 of 5 suites
+
+===== run_all summary (135 s) =====
   tests/run_core_tests                                    PASS
   tests/run_model_tests                                   PASS
   tests/run_dynamics_tests                                PASS
-  tests/run_analysis_tests                                PASS
-  run_simulation (IK, course, Week 3, Simscape checks)    PASS
-Torque results status: REPORT-READY (see results/week3/SUMMARY.txt)
+  tests/run_torque_sizing_tests                           PASS
+  tests/run_design_verification_tests                     PASS
+  run_simulation (IK, course, torque sizing, Simscape, design verification) PASS
+Torque results status: REPORT-READY (see results/torque_sizing/SUMMARY.txt)
+Verification matrix: 15 PASS, 1 FAIL (1 accepted limitation), 0 NOT RUN (results/design_verification/verification_matrix.csv)
 Environment: results/environment.txt; log: results/run_all_log.txt

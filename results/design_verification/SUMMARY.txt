@@ -1,4 +1,4 @@
-Integrated design verification evidence, 2026-12-14 11:04
+Integrated design verification evidence, 2026-12-14 11:31
 Mass-data status: REPORT-READY
 
 Verification matrix (verification_matrix.csv):
@@ -7,7 +7,7 @@ Verification matrix (verification_matrix.csv):
   R3   PASS     No IK branch switch along the path                             0.562 deg
   R4   PASS     Task region inside the workspace, away from full stretch       0.766; 100.0 % of 736 points
   R5   PASS     Well-conditioned Jacobian on the path and the whole task region path 0.1788, task grid 0.1283
-  R6   PASS     Own Newton-Euler/Lagrange models equal the toolbox             11 of 11 identity checks pass
+  R6   PASS     Own Newton-Euler/Lagrange models equal the toolbox             21 of 21 course-model checks pass
   R7   PASS     Simscape inverse dynamics equals MATLAB inverseDynamics        max diff 6.53e-12 N*m, TCP 0.0122 mm
   R8   PASS     Peak, RMS and speed margins of every actuator                  1.97 (RMS, UpperElbow)
   R9   PASS     Margins hold with the 3.25 kg tool package                     1.68 (RMS, UpperElbow)
@@ -17,7 +17,7 @@ Verification matrix (verification_matrix.csv):
   R13  PASS     TCP back on the seam after a 20 N step force starts and ends   0.140 s
   R14  PASS     No torque saturation in the requirement cases (incl. x2 speed) 0.00 %
   R15  PASS     Rev. C lengths inside the feasible set F of the length sweep   25 of 25 designs feasible; rev. C Phi = 0.506, best Phi = 0.486 at 0.325/0.325 m
-  R16  NOT RUN  All test suites pass from one command                          
+  R16  PASS     All test suites pass from one command                          5 of 5 suites
   note R10: Known limitation (decision 2026-12-03): FHA-11C kept at J4-J6; a real-length tool needs FHA-14C there (CAD/ACTUATOR_SELECTION.md section 3).
   note R14: Stress case saturation_stress (not a requirement): clipped 97 % of steps, peak TCP error 1002.2 mm.
 

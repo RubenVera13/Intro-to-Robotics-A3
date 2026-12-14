@@ -1,10 +1,10 @@
 ID,Category,Requirement,Test,Metric,Threshold,Value,Status,Note
 R1,Kinematics,Joint trajectory reproduces the weld path,check_ik_result (IK and exported motion vs. path),max TCP position / orientation error,"<= 0.50 mm, <= 1.0 deg","0.0122 mm, 0.0000 deg",PASS,
 R2,Kinematics,All joints stay inside the CAD-confirmed limits,check_ik_result (motion vs. params.robot.joint_limits_deg),joints closer than the margin to a limit,none (margin 2.0 deg),none (closest 25.8 deg),PASS,
-R3,Kinematics,No IK branch switch along the path,check_ik_result (largest joint step per sample),max |dq| between samples,<= 3.0 deg,0.562 deg,PASS,
+R3,Kinematics,No IK branch switch along the path,check_ik_result (largest joint step per sample),max abs(dq) between samples,<= 3.0 deg,0.562 deg,PASS,
 R4,Workspace,"Task region inside the workspace, away from full stretch","workspace_analysis (sampled W = f(Q), DLS grid with torch axis)",path reach ratio; share of plate/clearance grid reached,<= 0.90; >= 100 %,0.766; 100.0 % of 736 points,PASS,
 R5,Dexterity,Well-conditioned Jacobian on the path and the whole task region,course_analysis / analyze_jacobian; workspace_analysis grid,smallest singular value of the 6x7 J,>= 0.020,"path 0.1788, task grid 0.1283",PASS,
-R6,Model validity,Own Newton-Euler/Lagrange models equal the toolbox,course_analysis (11 identity checks),max model difference,<= 1e-08 N*m,11 of 11 identity checks pass,PASS,
+R6,Model validity,Own Newton-Euler/Lagrange models equal the toolbox,course_analysis (model identity and frame checks),max model difference,<= 1e-08 N*m,21 of 21 course-model checks pass,PASS,
 R7,Model validity,Simscape inverse dynamics equals MATLAB inverseDynamics,compare_torques,torque difference per joint; TCP deviation,"<= max(0.05 N*m, 1 % of peak); <= 1.0 mm","max diff 6.53e-12 N*m, TCP 0.0122 mm",PASS,
 R8,Dynamic feasibility,"Peak, RMS and speed margins of every actuator","torque_analysis / check_actuator_sizing (speeds x0.5, x1, x2)",smallest datasheet/requirement margin,>= 1.50,"1.97 (RMS, UpperElbow)",PASS,
 R9,Dynamic feasibility,Margins hold with the 3.25 kg tool package,torque_analysis (tool case heavy_3p25kg),smallest margin,>= 1.50,"1.68 (RMS, UpperElbow)",PASS,
