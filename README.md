@@ -79,6 +79,29 @@ The kinematic model uses seven single-axis revolute joints:
 
 `tests/run_model_tests.m` checks that this table gives the same tip pose as the chain in `forward_kinematics_tip.m`. If the CAD changes the joint layout (an offset off the link Z axis), `dh_table` is left empty and the table must be re-derived.
 
+### Frame assignment and standard frames (Craig Sec. 3.4, 3.8, 3.9)
+
+The link frames follow Craig's attachment procedure. Each ẑᵢ lies on joint axis i. Each x̂ᵢ lies along the common normal from axis i to axis i+1, or, where the two axes intersect, normal to the plane that contains them. The origins lie on the joint axes.
+
+| Frame | Origin | x̂ᵢ direction (zero pose) | Reason |
+|---|---|---|---|
+| {0} = {B} | base plate, on the waist axis | base +X | fixed frame; placed on the plate, so d₁ = 0.30 m (Craig's {0} ≡ {1} choice would give d₁ = 0 and B_0 T = Trans(z, 0.30 m)) |
+| {1} | waist axis, 0.30 m up | base +X | ẑ₁ and ẑ₂ intersect; x̂₁ is normal to their plane, sign chosen so that {1} = {0} at q₁ = 0 apart from d₁ |
+| {2} | shoulder axis, same point | base +Z | ẑ₂ ∥ ẑ₃; x̂₂ lies on their common normal, the upper arm, so a₂ = 0.35 m |
+| {3} | elbow axis, 0.65 m up | base +X | ẑ₃ and ẑ₄ intersect at the elbow; x̂₃ is normal to their plane, so the forearm is a pure offset d₄ = 0.35 m |
+| {4}–{7} | wrist centre W, 1.00 m up | +X, +Z, +Y, +X | ẑ₄…ẑ₇ meet at W; each x̂ᵢ is normal to the plane of ẑᵢ and ẑᵢ₊₁, so a₄ = a₅ = a₆ = 0 and d₅ = d₆ = d₇ = 0 |
+| {T} | torch tip | as {7} | W_T T = Trans(z, 0.15 m) |
+
+The standard frames are {B} = {0}, {W} = {7} (the wrist centre), {T} (the torch tip), the station frame {S} at the centre of the plate's top face (`params.environment.T_base_station`, B_S T = Trans(0.45, 0, 0.25 m)), and one goal frame {G} for each commanded path sample. `where_is_tool.m` evaluates the WHERE equation
+
+S_T T = (B_S T)⁻¹ · B_W T · W_T T,
+
+and `course_analysis.m` compares it with S_G T along the whole path. It also checks that the TCP height above the plate is zero on every weld sample. Closing the DH product over joints 1–4 gives the wrist-centre position in closed form:
+
+p_W = [cos q₁ (a₂ sin q₂ + d₄ sin(q₂+q₃)), sin q₁ (a₂ sin q₂ + d₄ sin(q₂+q₃)), d₁ + a₂ cos q₂ + d₄ cos(q₂+q₃)].
+
+The actuator space (Craig Sec. 3.6) is the joint space scaled by each harmonic drive's gear ratio, θ_m = N q, with N = 50, 100, 50, 100, 100, 100, 100 (`params.dynamics.actuator.gear_ratio`, `actuator_space.m`).
+
 The torch tip is a fixed frame 0.15 m beyond the seventh joint. The link lengths are the kinematic values that CAD revisions B and C were built on. The joint limits (`params.robot.joint_limits_deg`: waist ±170°, shoulder −90…110°, elbow −10…150°, twist ±180°, wrist inboard −40…120°, wrist outboard ±60°, tool roll ±180°) were confirmed by single-joint sweeps without interference, both in the reference CAD and in the SolidWorks assembly (`CAD/VALIDATION_SOLIDWORKS_revC.md`). The workpiece sits at x = 0.45 m, so the path uses at most about 77% of the arm's reach. The wrist joints are modeled as individual revolute axes, not Simscape Universal Joint blocks.
 
 ## Run the simulation
@@ -175,6 +198,7 @@ The thresholds are in `params.checks` (`max_reach_ratio`, `min_task_coverage`, `
 | Chapter | What is checked | Functions |
 |---|---|---|
 | 3 | DH forward kinematics = chain forward kinematics | `dh_forward_kinematics.m`, `forward_kinematics_tip.m` |
+| 3 | WHERE equation through the station frame {S}: TCP vs. goal frame {G}, TCP height on the plate; actuator-space speeds | `where_is_tool.m`, `actuator_space.m` |
 | 5 | Jacobian rank, smallest singular value, Yoshikawa manipulability w = √det(J Jᵀ), elbow stretch (q3 → 0 is a boundary singularity), J4–J7 wrist alignment, velocity map v = J_v q̇ | `geometric_jacobian.m`, `analyze_jacobian.m` |
 | 5 | Gravity torque τ_g = −Σ J_ciᵀ (mᵢ g) = `gravityTorque` | `gravity_torque_jacobian.m` |
 | 6 | Iterative Newton–Euler (Craig eqs. 6.45–6.53) = `inverseDynamics` | `rne_torques.m` |
@@ -200,6 +224,7 @@ The thresholds are in `params.checks` (`model_identity_tol_*`, `velocity_map_tol
 - `matlab/forward_kinematics_tip.m` — toolbox-free forward kinematics, used as an independent check.
 - `matlab/check_ik_result.m` — pass/fail checks against `params.checks`.
 - `matlab/dh_forward_kinematics.m`, `link_kinematics.m`, `geometric_jacobian.m`, `analyze_jacobian.m` — DH kinematics, link poses, Jacobian and singularity measures.
+- `matlab/where_is_tool.m`, `actuator_space.m` — standard frames and the WHERE transform equation; joint-to-actuator mapping.
 - `matlab/rne_torques.m`, `mass_matrix_lagrange.m`, `velocity_terms_lagrange.m`, `gravity_torque_jacobian.m`, `decompose_joint_torques.m` — Newton–Euler, Lagrange and static-force formulations.
 - `matlab/course_analysis.m` — runs all of the above on the path and compares with the toolbox.
 - `matlab/torque_analysis.m`, `set_tool_payload.m`, `static_gravity_worst.m` — joint-torque statistics, sensitivity studies and motor sizing.
