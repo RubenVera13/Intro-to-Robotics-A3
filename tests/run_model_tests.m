@@ -209,5 +209,81 @@ assert(max(max(abs(act.theta_m_rad ./ ...
 fprintf('Actuator space: theta_m = N q with N = %s.\n', ...
     mat2str(act.gear_ratio));
 
+%% Closed-form (Pieper) IK, Craig Ch. 4: every branch is a solution
+q = rand_q(300);
+T = forward_kinematics_tip(q, params);
+err_q = 0;
+err_T = 0;
+for k = 1:size(q, 1)
+    [Q, branch, info] = closed_form_ik(T(:, :, k), q(k, 4), params);
+    assert(info.reachable, 'Closed-form IK: reachable pose flagged out.');
+    assert(isequal(size(Q), [8 7]) && size(unique(branch, 'rows'), 1) == 8, ...
+        'Closed-form IK must return 8 distinct branches.');
+    dq = mod(Q - q(k, :) + pi, 2*pi) - pi;
+    err_q = max(err_q, min(max(abs(dq), [], 2)));
+    T_Q = forward_kinematics_tip(Q, params);
+    err_T = max(err_T, max(abs(T_Q(:) - repmat(reshape(T(:, :, k), [], 1), ...
+        8, 1))));
+    % Self-motion: any other q4 gives 8 more solutions of the same pose.
+    Q2 = closed_form_ik(T(:, :, k), pi*(2*rand - 1), params);
+    T_Q2 = forward_kinematics_tip(Q2, params);
+    err_T = max(err_T, max(abs(T_Q2(:) - repmat(reshape(T(:, :, k), ...
+        [], 1), 8, 1))));
+end
+assert(err_q < 1e-9, 'Closed-form IK misses the original joints by %.3g.', ...
+    err_q);
+assert(err_T < 1e-9, 'A closed-form branch misses the pose by %.3g.', err_T);
+% Wrist singularity cos q6 = 0: the solution must still reach the pose.
+q_s = [0.3 0.2 1.0 0.4 0.5 pi/2 0.7];
+T_s = forward_kinematics_tip(q_s, params);
+Q_s = closed_form_ik(T_s, q_s(4), params);
+T_Qs = forward_kinematics_tip(Q_s, params);
+err_s = max(abs(T_Qs(:) - repmat(T_s(:), 8, 1)));
+assert(err_s < 1e-9, 'Closed-form IK fails at the wrist singularity (%.3g).', ...
+    err_s);
+% Existence: a target beyond a2 + d4 from the shoulder has no solution.
+T_far = eye(4);
+T_far(1:3, 4) = [1.2; 0; 0.3];
+[~, ~, info] = closed_form_ik(T_far, 0, params);
+assert(~info.reachable && info.cos_q3 > 1, ...
+    'Closed-form IK: unreachable target not detected.');
+% Redundancy: the null vector of the 6x7 Jacobian moves only J4..J7.
+null_arm = 0;
+for k = 1:20
+    [~, S, V] = svd(geometric_jacobian(q(k, :), params));
+    if S(6, 6) > 1e-3
+        null_arm = max(null_arm, max(abs(V(1:3, end))));
+    end
+end
+assert(null_arm < 1e-9, 'Null space reaches the arm joints (%.3g).', ...
+    null_arm);
+fprintf(['Closed-form IK: 8 branches per q4 reach the pose (%.1e), ' ...
+    'recovers q (%.1e), null space in the wrist (%.1e).\n'], err_T, ...
+    err_q, null_arm);
+
+%% analyze_inverse_kinematics on a smooth path of known joints
+t = linspace(0, 1, 60)';
+q_a = [-0.45 0.10 2.09 -0.04 0.71 -0.14 -0.41];
+q_b = [0.30 0.30 1.70 0.20 0.90 0.20 0.30];
+q_path = q_a + (3*t.^2 - 2*t.^3) .* (q_b - q_a);
+T_p = forward_kinematics_tip(q_path, params);
+params_a = params;
+params_a.ik.closed_form.every_n_samples = 15;
+params_a.ik.closed_form.q4_step_deg = 5;
+ik4 = analyze_inverse_kinematics(q_path, squeeze(T_p(1:3, 4, :))', ...
+    T_p(1:3, 1:3, :), params_a);
+assert(ik4.max_dq_achieved < 1e-9 && ik4.max_dq_goal < 1e-9, ...
+    'analyze_inverse_kinematics: closed form differs from the path.');
+assert(ik4.branch_constant && isequal(ik4.branch, [1 1 1]), ...
+    'analyze_inverse_kinematics: unexpected branch.');
+assert(ik4.max_pose_error < 1e-9 && ik4.max_null_arm < 1e-9, ...
+    'analyze_inverse_kinematics: pose or null-space check failed.');
+assert(all(ik4.q4_interval_rad(:, 1) <= q_path(ik4.sample_idx, 4) & ...
+    ik4.q4_interval_rad(:, 2) >= q_path(ik4.sample_idx, 4)) && ...
+    ik4.min_q4_range_rad > 0, ...
+    'analyze_inverse_kinematics: q4 interval does not contain the path.');
+fprintf('analyze_inverse_kinematics: branch %s, q4 range >= %.0f deg.\n', ...
+    ik4.branch_text, rad2deg(ik4.min_q4_range_rad));
+
 fprintf('All model tests passed.\n');
 end
