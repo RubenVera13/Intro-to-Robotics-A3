@@ -216,6 +216,53 @@ title(ax, 'Elbow stretch (0 = boundary singularity) and wrist alignment', ...
     'FontWeight', 'normal');
 add('fig08_jacobian_measures', 'Fig. 8: Jacobian measures along the path');
 
+%% Figure 8b: closed-form IK, redundancy (q4 self-motion) and existence
+if isfield(CA.model_report, 'inverse_kinematics')
+    ik4 = CA.model_report.inverse_kinematics;
+    t_sub = t(ik4.sample_idx);
+    fig = new_fig(17, 12);
+    ax = subplot(2, 1, 1);
+    fill(ax, [t_sub; flipud(t_sub)], rad2deg([ik4.q4_interval_rad(:, 1); ...
+        flipud(ik4.q4_interval_rad(:, 2))]), [0.82 0.88 0.97], ...
+        'EdgeColor', 'none');
+    hold(ax, 'on');
+    plot(ax, t, rad2deg(q(:, 4)), 'k', 'LineWidth', 1.3);
+    yline(ax, params.robot.joint_limits_deg(4, :), ':', 'Color', [0.4 0.4 0.4]);
+    grid(ax, 'on');
+    ylim(ax, [-190 190]);
+    ylabel(ax, 'q_4 [deg]');
+    legend(ax, 'q_4 range with all joints inside the limits', ...
+        'q_4 of the numerical IK', 'q_4 joint limits', ...
+        'Location', 'southoutside', 'Orientation', 'horizontal');
+    title(ax, sprintf(['Self-motion at a fixed torch pose ' ...
+        '(range >= %.0f deg on every sampled pose)'], ...
+        rad2deg(ik4.min_q4_range_rad)), 'FontWeight', 'normal');
+    ax = subplot(2, 1, 2);
+    plot(ax, t, ik4.cos_q3, 'LineWidth', 1.2);
+    hold(ax, 'on');
+    yline(ax, [-1 1], '--r');
+    grid(ax, 'on');
+    ylim(ax, [-1.1 1.1]);
+    xlabel(ax, 'Time [s]');
+    ylabel(ax, 'c_3 = cos q_3');
+    legend(ax, 'c_3 from the wrist centre', '|c_3| = 1 (reach limit)', ...
+        'Location', 'southoutside', 'Orientation', 'horizontal');
+    n_lo = min(ik4.num_in_limits);
+    n_hi = max(ik4.num_in_limits);
+    if n_lo == n_hi
+        n_txt = sprintf('%d of 8', n_lo);
+    else
+        n_txt = sprintf('%d-%d of 8', n_lo, n_hi);
+    end
+    title(ax, sprintf(['Existence: |cos q_3| < 1 on every sample ' ...
+        '(%s branches inside the limits)'], n_txt), 'FontWeight', 'normal');
+    add('fig08b_closed_form_ik', ...
+        'Fig. 8b: closed-form IK, q4 self-motion range and existence');
+else
+    warning('export_report_figures:noIK', ['results/course_analysis.mat ' ...
+        'has no closed-form IK data; re-run run_all.m for Fig. 8b.']);
+end
+
 %% Figure 9: Simulink / Simscape block diagram
 model = params.simscape.model_name;
 model_file = fullfile(root, 'simulink', [model '.slx']);
