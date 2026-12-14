@@ -41,7 +41,7 @@ The full pipeline runs end to end:
 
 1. **Path and IK.** It generates the three paths, checks that they are within reach, solves inverse kinematics, and verifies the result (solver status, pose error, joint limits, configuration jumps). It then exports smoothed joint position, velocity, and acceleration.
 2. **MATLAB dynamics.** `inverseDynamics` gives the joint torques, split into the total and the gravity-only part.
-3. **Course-model checks** (`course_analysis.m`). The model is re-derived the way the course does it, and every result is compared with the toolbox: a modified Denavit–Hartenberg table (Ch. 3), the geometric Jacobian with singularity and manipulability measures along the path (Ch. 5), gravity torques by τ = Jᵀ F (Ch. 5), an own iterative Newton–Euler routine (Ch. 6), and the split τ = M(q)q̈ + V(q, q̇) + G(q), with M and V also derived from the Lagrangian (Ch. 6). See "Course-model checks" below.
+3. **Course-model checks** (`course_analysis.m`). The model is re-derived the way the course does it, and every result is compared with the toolbox: a modified Denavit–Hartenberg table (Ch. 3), a closed-form inverse kinematics by Pieper's method with its solution branches and the arm's redundancy (Ch. 4), the geometric Jacobian with singularity and manipulability measures along the path (Ch. 5), gravity torques by τ = Jᵀ F (Ch. 5), an own iterative Newton–Euler routine (Ch. 6), and the split τ = M(q)q̈ + V(q, q̇) + G(q), with M and V also derived from the Lagrangian (Ch. 6). See "Course-model checks" below.
 4. **Simscape dynamics.** A Simscape Multibody model, generated from the same parameters, is driven by the same motion. Its torques are checked against MATLAB's: they currently agree to about 1e-11 N·m on every joint.
 
 5. **Torque and sizing analysis** (`torque_analysis.m`, `check_path_collisions.m`, `write_torque_sizing_results.m`). Torque statistics on the CAD mass data, the gravity vs. motion split, a breakdown per shape, path-speed and tool-package sensitivity, a motor-sizing table against the selected FHA-C actuators, and collision clearance along the path. See "Torque and sizing analysis" below.
@@ -101,6 +101,16 @@ and `course_analysis.m` compares it with S_G T along the whole path. It also che
 p_W = [cos q₁ (a₂ sin q₂ + d₄ sin(q₂+q₃)), sin q₁ (a₂ sin q₂ + d₄ sin(q₂+q₃)), d₁ + a₂ cos q₂ + d₄ cos(q₂+q₃)].
 
 The actuator space (Craig Sec. 3.6) is the joint space scaled by each harmonic drive's gear ratio, θ_m = N q, with N = 50, 100, 50, 100, 100, 100, 100 (`params.dynamics.actuator.gear_ratio`, `actuator_space.m`).
+
+### Inverse kinematics in closed form (Ch. 4)
+
+The path IK is solved numerically (`inverseKinematics`, Levenberg–Marquardt), and `closed_form_ik.m` solves the same problem analytically as a check. The arm meets Pieper's condition (Craig Sec. 4.6): the axes of J5, J6 and J7 intersect at the wrist centre W, and the J4 axis also passes through W. The position of W therefore depends on q₁–q₃ only, so position and orientation decouple:
+
+1. **Wrist centre.** p_W = p_T − d_tool ẑ_T. Then q₁ = atan2(p_Wy, p_Wx) (or + π), and c₃ = (|p_W − d₁ ẑ|² − a₂² − d₄²) / (2 a₂ d₄), q₃ = ± acos c₃, q₂ = atan2(ρ, z) − atan2(d₄ sin q₃, a₂ + d₄ cos q₃). A solution exists only when |c₃| ≤ 1 (Craig Sec. 4.2).
+2. **Wrist orientation.** R₄₇ = R_z(q₄)ᵀ R₀₃ᵀ R_T = R_y(q₅) R_x(q₆) R_z(q₇), a Y–X–Z Euler set with q₆ = atan2(−r₂₃, ±√(r₂₁² + r₂₂²)). The wrist singularity is cos q₆ = 0 (J5 and J7 aligned).
+3. **Redundancy.** Four wrist axes give three orientation DOF, so one angle is free (Craig Sec. 4.4, n > 6). The free angle is q₄, the arm twist, and it parametrises the self-motion. The null vector of the 6×7 Jacobian has zero J1–J3 components, so the self-motion stays in the wrist and does not move the elbow.
+
+For each q₄ there are 2 × 2 × 2 = 8 solutions (waist front/back, elbow ±, wrist ±). `analyze_inverse_kinematics.m` feeds the closed form with q₄ from the numerical path and checks that it reproduces the path joints and that all eight branches reach the pose. It also records which branch the path uses and sweeps q₄ to find the self-motion range inside the joint limits. On the rev. C path, only one branch is inside the joint limits (waist front, elbow +, wrist +), and the path never leaves it. q₄ could move by at least ±129° without leaving the limits. So the numerical solver's choice of q₄ (between −3° and 14°) is one point on a wide self-motion interval, and the IK weights `params.ik.weights` are what select it.
 
 The torch tip is a fixed frame 0.15 m beyond the seventh joint. The link lengths are the kinematic values that CAD revisions B and C were built on. The joint limits (`params.robot.joint_limits_deg`: waist ±170°, shoulder −90…110°, elbow −10…150°, twist ±180°, wrist inboard −40…120°, wrist outboard ±60°, tool roll ±180°) were confirmed by single-joint sweeps without interference, both in the reference CAD and in the SolidWorks assembly (`CAD/VALIDATION_SOLIDWORKS_revC.md`). The workpiece sits at x = 0.45 m, so the path uses at most about 77% of the arm's reach. The wrist joints are modeled as individual revolute axes, not Simscape Universal Joint blocks.
 
@@ -193,19 +203,20 @@ The thresholds are in `params.checks` (`max_reach_ratio`, `min_task_coverage`, `
 
 ## Course-model checks
 
-`run_simulation.m` calls `course_analysis.m` after the MATLAB torques. It prints a pass/fail table, draws two figures (Jacobian measures along the path, and the M q̈ / V / G torque split per joint), and saves `results/course_analysis.mat`, `results/course_analysis_checks.csv` and `results/torque_terms_peak.csv`.
+`run_simulation.m` calls `course_analysis.m` after the MATLAB torques. It prints a pass/fail table, draws three figures (closed-form IK: q₄ self-motion range and solution count; Jacobian measures along the path; the M q̈ / V / G torque split per joint), and saves `results/course_analysis.mat`, `results/course_analysis_checks.csv` and `results/torque_terms_peak.csv`.
 
 | Chapter | What is checked | Functions |
 |---|---|---|
 | 3 | DH forward kinematics = chain forward kinematics | `dh_forward_kinematics.m`, `forward_kinematics_tip.m` |
 | 3 | WHERE equation through the station frame {S}: TCP vs. goal frame {G}, TCP height on the plate; actuator-space speeds | `where_is_tool.m`, `actuator_space.m` |
+| 4 | Existence (max \|cos q₃\| < 1); closed-form (Pieper) IK = numerical path joints, on the reached and on the commanded poses; all 8 branches and the q₄ self-motion reach the pose; the path stays on one branch; the Jacobian null space lies in the wrist joints | `closed_form_ik.m`, `analyze_inverse_kinematics.m` |
 | 5 | Jacobian rank, smallest singular value, Yoshikawa manipulability w = √det(J Jᵀ), elbow stretch (q3 → 0 is a boundary singularity), J4–J7 wrist alignment, velocity map v = J_v q̇ | `geometric_jacobian.m`, `analyze_jacobian.m` |
 | 5 | Gravity torque τ_g = −Σ J_ciᵀ (mᵢ g) = `gravityTorque` | `gravity_torque_jacobian.m` |
 | 6 | Iterative Newton–Euler (Craig eqs. 6.45–6.53) = `inverseDynamics` | `rne_torques.m` |
 | 6 | τ = M q̈ + V + G adds up; M symmetric and positive definite; M from the kinetic energy (Lagrange) = Newton–Euler M = `massMatrix` | `decompose_joint_torques.m`, `mass_matrix_lagrange.m` |
 | 6 | V from the Christoffel symbols of M = Newton–Euler V (test only) | `velocity_terms_lagrange.m` |
 
-The thresholds are in `params.checks` (`model_identity_tol_*`, `velocity_map_tol_m_s`, `min_sigma_warn`). The torque values in these plots are only as good as the mass properties; the identities hold for any mass data.
+The thresholds are in `params.checks` (`model_identity_tol_*`, `closed_form_ik_joint_tol_rad`, `velocity_map_tol_m_s`, `min_sigma_warn`), and the q₄ sweep settings in `params.ik.closed_form`. The torque values in these plots are only as good as the mass properties; the identities hold for any mass data.
 
 ## Model and parameter files
 
@@ -225,6 +236,7 @@ The thresholds are in `params.checks` (`model_identity_tol_*`, `velocity_map_tol
 - `matlab/check_ik_result.m` — pass/fail checks against `params.checks`.
 - `matlab/dh_forward_kinematics.m`, `link_kinematics.m`, `geometric_jacobian.m`, `analyze_jacobian.m` — DH kinematics, link poses, Jacobian and singularity measures.
 - `matlab/where_is_tool.m`, `actuator_space.m` — standard frames and the WHERE transform equation; joint-to-actuator mapping.
+- `matlab/closed_form_ik.m`, `analyze_inverse_kinematics.m` — closed-form (Pieper) inverse kinematics with all solution branches; Ch. 4 checks along the path (existence, branches, redundancy).
 - `matlab/rne_torques.m`, `mass_matrix_lagrange.m`, `velocity_terms_lagrange.m`, `gravity_torque_jacobian.m`, `decompose_joint_torques.m` — Newton–Euler, Lagrange and static-force formulations.
 - `matlab/course_analysis.m` — runs all of the above on the path and compares with the toolbox.
 - `matlab/torque_analysis.m`, `set_tool_payload.m`, `static_gravity_worst.m` — joint-torque statistics, sensitivity studies and motor sizing.

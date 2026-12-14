@@ -8,6 +8,12 @@ function report = course_analysis(project_result, torques, params)
 %            S_T T = inv(B_S T) B_W T W_T T (where_is_tool.m): TCP vs goal
 %            in the station frame, TCP height on the plate; actuator
 %            space theta_m = N q (actuator_space.m);
+%     Ch. 4  closed-form inverse kinematics by Pieper's method
+%            (closed_form_ik.m, analyze_inverse_kinematics.m): existence
+%            (wrist centre inside the reachable shell), the closed form
+%            against the numerical IK on the reached and on the commanded
+%            poses, all eight solution branches, which branch the path
+%            uses, and the redundancy (null space of J, q4 self-motion);
 %     Ch. 5  geometric Jacobian along the path: rank, smallest singular
 %            value, manipulability, distance to the elbow and wrist
 %            singularities, and the velocity mapping v = J*qd
@@ -22,8 +28,9 @@ function report = course_analysis(project_result, torques, params)
 %            Robotics System Toolbox, against massMatrix.
 %   torques is the output of compute_joint_torques (inverseDynamics).
 %   report.checks is a pass/fail table, report.passed is true only if all
-%   checks pass, and report.jacobian / report.decomposition hold the data
-%   behind the two figures this function draws.
+%   checks pass, and report.inverse_kinematics / report.jacobian /
+%   report.decomposition hold the data behind the three figures this
+%   function draws.
 
 c = params.checks;
 motion = project_result.motion;
@@ -103,6 +110,35 @@ report.actuator_space = table(labels(:), act.gear_ratio(:), ...
     'VariableNames', {'Joint', 'GearRatio', 'PeakJoint_rpm', ...
     'PeakMotor_rpm'});
 
+%% Ch. 4: closed-form (Pieper) inverse kinematics, solutions, redundancy
+if ~isempty(params.robot.dh_table)
+    ik4 = analyze_inverse_kinematics(motion.q, project_result.position_m, ...
+        project_result.R_torch, params);
+    add('IK existence: wrist centre in reachable shell (max |cos q3|)', ...
+        sprintf('%.3f', ik4.max_cos_q3), '< 1', ik4.max_cos_q3 < 1);
+    add('Closed-form (Pieper) IK = path joints on reached pose (max |dq|)', ...
+        sprintf('%.2e rad', ik4.max_dq_achieved), ...
+        sprintf('<= %.0e rad', c.model_identity_tol_rad), ...
+        ik4.max_dq_achieved <= c.model_identity_tol_rad);
+    add('Closed-form IK on commanded goals vs numerical IK (max |dq|)', ...
+        sprintf('%.4f deg', rad2deg(ik4.max_dq_goal)), ...
+        sprintf('<= %.1f deg', rad2deg(c.closed_form_ik_joint_tol_rad)), ...
+        ik4.max_dq_goal <= c.closed_form_ik_joint_tol_rad);
+    add('All 8 branches and q4 self-motion reach the pose (max diff)', ...
+        sprintf('%.2e', ik4.max_pose_error), ...
+        sprintf('<= %.0e', c.model_identity_tol_m), ...
+        ik4.max_pose_error <= c.model_identity_tol_m);
+    add('Numerical IK stays on one closed-form branch', ...
+        sprintf('%s; %d-%d of 8 in limits', ik4.branch_text, ...
+        min(ik4.num_in_limits), max(ik4.num_in_limits)), ...
+        'one branch', ik4.branch_constant);
+    add('Redundancy: J null space in wrist only (max |n_1..3|)', ...
+        sprintf('%.2e', ik4.max_null_arm), ...
+        sprintf('<= %.0e', c.model_identity_tol_rad), ...
+        ik4.max_null_arm <= c.model_identity_tol_rad);
+    report.inverse_kinematics = ik4;
+end
+
 %% Ch. 5: Jacobian, singularities, manipulability, velocity mapping
 jac = analyze_jacobian(motion, params);
 add('Jacobian full rank (6) on every sample', ...
@@ -174,8 +210,14 @@ summary = table(labels(:), dec.peak_inertial_N_m(:), ...
     'PeakGravity_N_m'});
 report.peak_terms = summary;
 
-fprintf('\n=== Course-model checks (DH, Jacobian, Newton-Euler, Lagrange) ===\n');
+fprintf(['\n=== Course-model checks (DH, WHERE, closed-form IK, ' ...
+    'Jacobian, Newton-Euler, Lagrange) ===\n']);
 disp(report.checks);
+if isfield(report, 'inverse_kinematics')
+    fprintf(['Closed-form IK: path branch %s; q4 self-motion inside ' ...
+        'the joint limits spans at least %.0f deg on every sampled pose.\n'], ...
+        ik4.branch_text, rad2deg(ik4.min_q4_range_rad));
+end
 fprintf(['Path extremes: min manipulability %.4g, min position ' ...
     'manipulability %.4g m^3, max position condition number %.1f,\n' ...
     'min |sin q3| (elbow stretch) %.3f, min J4-J7 angle (wrist ' ...
@@ -222,6 +264,33 @@ ylabel('J4-J7 angle [deg]');
 grid on;
 xlabel('Time [s]');
 title('Elbow stretch (0 = boundary singularity), wrist alignment');
+
+if isfield(report, 'inverse_kinematics')
+    figure('Name', 'Closed-form IK: redundancy and solutions', ...
+        'Position', [170 90 1100 500]);
+    t_sub = time_s(ik4.sample_idx);
+    subplot(2, 1, 1);
+    fill([t_sub; flipud(t_sub)], rad2deg([ik4.q4_interval_rad(:, 1); ...
+        flipud(ik4.q4_interval_rad(:, 2))]), [0.85 0.9 1], ...
+        'EdgeColor', 'none');
+    hold on;
+    plot(time_s, rad2deg(motion.q(:, 4)), 'k', 'LineWidth', 1.3);
+    grid on;
+    ylabel('q_4 [deg]');
+    legend('q_4 range inside the joint limits (self-motion)', ...
+        'q_4 chosen by the numerical IK', 'Location', 'best');
+    title('Redundancy: arm-twist self-motion at a fixed torch pose');
+    subplot(2, 1, 2);
+    plot(time_s, ik4.cos_q3, 'LineWidth', 1.2);
+    hold on;
+    stairs(time_s, ik4.num_in_limits / 8, 'LineWidth', 1.2);
+    grid on;
+    ylim([-1.05 1.05]);
+    xlabel('Time [s]');
+    legend('cos q_3 (|.| < 1: wrist centre reachable)', ...
+        'fraction of the 8 branches inside the limits', 'Location', 'best');
+    title('Existence and number of closed-form solutions');
+end
 
 figure('Name', 'Torque decomposition M*qdd + V + G', ...
     'Position', [180 80 1100 700]);

@@ -304,6 +304,13 @@ params.ik.initial_guess_rad = [0.0 -0.35 0.85 0.0 0.75 0.0 0.0];
 params.ik.allow_random_restart = false;
 params.ik.max_iterations = 1500;
 params.ik.solution_tolerance = 1e-6;   % MATLAB default
+% Closed-form (Pieper) IK used by course_analysis.m for the Ch. 4 checks
+% (analyze_inverse_kinematics.m): the q4 self-motion is swept on every
+% n-th path sample in steps of q4_step_deg, and the swept solutions are
+% fed back through the FK on every pose_check_every_n_q4-th grid point.
+params.ik.closed_form.every_n_samples = 20;
+params.ik.closed_form.q4_step_deg = 1;
+params.ik.closed_form.pose_check_every_n_q4 = 30;
 
 % Joint-motion export for Simscape (q, qd, qdd). The window is in samples;
 % set it to 1 to disable smoothing and differentiate the raw IK output.
@@ -324,9 +331,14 @@ params.checks.max_joint_step_rad = deg2rad(3.0);
 % error of its own.
 params.checks.model_identity_tol_m = 1e-9;
 params.checks.model_identity_tol_N_m = 1e-8;
+params.checks.model_identity_tol_rad = 1e-9;
 params.checks.velocity_map_tol_m_s = 1e-3;
 % Warn when the path comes this close to a singular configuration.
 params.checks.min_sigma_warn = 0.02;
+% Closed-form IK on the commanded goals vs. the numerical IK path (Ch. 4):
+% the difference is the numerical solver and smoothing error, which a
+% 0.012 mm TCP error keeps far below this.
+params.checks.closed_form_ik_joint_tol_rad = deg2rad(0.1);
 
 %% Design verification (course Lesson 10): requirements, controller, workspace and design loop
 % Requirement thresholds that are new with the integrated-design stage
