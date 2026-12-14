@@ -166,5 +166,48 @@ for trial = 1:3
 end
 fprintf('Velocity terms: Newton-Euler = Lagrange (%.1e N*m).\n', err);
 
+%% Standard frames and WHERE (Craig 3.8-3.9): S_T T = inv(B_S T) B_W T W_T T
+T_B_S = params.environment.T_base_station;
+[T_S_T, T_B_W] = where_is_tool(z7, params);
+% Zero pose: wrist centre at d1 + a2 + d4 on the base Z axis, tool 0.15 m
+% above it; in {S} that is shifted by the plate's top-face centre.
+w0 = params.robot.dh_table(1, 3) + params.robot.dh_table(3, 1) + ...
+    params.robot.dh_table(4, 3);
+assert(norm(T_B_W(1:3, 4) - [0; 0; w0]) < 1e-12, 'Wrist frame misplaced.');
+p_expected = [0; 0; w0 + params.robot.dh_tool_d_m] - T_B_S(1:3, 4);
+assert(norm(T_S_T(1:3, 4) - p_expected) < 1e-12, ...
+    'Tool in station frame wrong at the zero pose.');
+q = rand_q(50);
+T_S_T = where_is_tool(q, params);
+T_fk = forward_kinematics_tip(q, params);
+err = 0;
+for k = 1:size(q, 1)
+    err = max(err, max(max(abs(T_B_S * T_S_T(:, :, k) - T_fk(:, :, k)))));
+end
+assert(err < 1e-12, 'WHERE differs from the chain FK by %.3g.', err);
+% Closed-form wrist centre from 0_4 T: rho = a2 sin q2 + d4 sin(q2 + q3).
+[~, T_B_W] = where_is_tool(q, params);
+d1 = params.robot.dh_table(1, 3);
+a2 = params.robot.dh_table(3, 1);
+d4 = params.robot.dh_table(4, 3);
+rho = a2*sin(q(:, 2)) + d4*sin(q(:, 2) + q(:, 3));
+p_w = [cos(q(:, 1)).*rho, sin(q(:, 1)).*rho, ...
+    d1 + a2*cos(q(:, 2)) + d4*cos(q(:, 2) + q(:, 3))];
+err_w = max(max(abs(squeeze(T_B_W(1:3, 4, :))' - p_w)));
+assert(err_w < 1e-12, 'Closed-form wrist centre off by %.3g m.', err_w);
+fprintf('WHERE equation and closed-form wrist centre (%.1e, %.1e).\n', ...
+    err, err_w);
+
+%% Actuator space: theta_m = N q
+mot.q = q;
+mot.qd = q;
+act = actuator_space(mot, params);
+assert(isequal(size(act.theta_m_rad), size(q)), 'Actuator space size.');
+assert(max(max(abs(act.theta_m_rad ./ ...
+    params.dynamics.actuator.gear_ratio - q))) < 1e-12, ...
+    'Actuator space mapping is not theta_m = N q.');
+fprintf('Actuator space: theta_m = N q with N = %s.\n', ...
+    mat2str(act.gear_ratio));
+
 fprintf('All model tests passed.\n');
 end
