@@ -1,6 +1,6 @@
-function run_lesson10_tests()
-%RUN_LESSON10_TESTS Tests of the lesson 10 (integrated design) functions.
-% Run from the repository root:  run('tests/run_lesson10_tests.m')
+function run_design_verification_tests()
+%RUN_DESIGN_VERIFICATION_TESTS Tests of the integrated design verification functions.
+% Run from the repository root:  run('tests/run_design_verification_tests.m')
 % Core MATLAB only (also runs in GNU Octave): arm_dynamics_terms,
 % closed_loop_sim, dls_ik_pose, workspace_analysis, design_study,
 % project_requirements and verification_matrix on synthetic inputs.
@@ -163,5 +163,5 @@ vm = verification_matrix(ev, params);
 assert(strcmp(vm(strcmp({vm.id}, 'R14')).status, 'FAIL'), ...
     'R14 must fail when a requirement case saturates.');
 fprintf('verification_matrix checks passed.\n');
-fprintf('All lesson 10 tests passed.\n');
+fprintf('All design verification tests passed.\n');
 end

@@ -1,12 +1,12 @@
 function vm = verification_matrix(ev, params)
-%VERIFICATION_MATRIX Requirement -> test -> metric -> PASS/FAIL (lesson 10).
+%VERIFICATION_MATRIX Requirement -> test -> metric -> PASS/FAIL (design verification).
 %   vm = VERIFICATION_MATRIX(ev, params) closes every requirement of
 %   project_requirements(params) with the evidence collected in ev:
 %     ev.project_result    generate_welding_ik output (R1-R3)
 %     ev.workspace         workspace_analysis output (R4, R5)
 %     ev.model_report      course_analysis output (R5, R6)
 %     ev.dynamics_report   compare_torques output, [] if Simscape skipped (R7)
-%     ev.week3_analysis    torque_analysis output (R8-R10)
+%     ev.torque_sizing    torque_analysis output (R8-R10)
 %     ev.collision_report  check_path_collisions output (R11)
 %     ev.control           struct array of closed_loop_sim outputs, with
 %                          ev.control_cases = params.control.cases (R12-R14)
@@ -85,8 +85,8 @@ elseif isfield(ev, 'dynamics_report')
 end
 
 %% R8-R10: actuator sizing per tool case
-if has(ev, 'week3_analysis')
-    sz = ev.week3_analysis.sizing;
+if has(ev, 'torque_sizing')
+    sz = ev.torque_sizing.sizing;
     names = {sz.name};
     case_rows = {'R8', params.analysis.nominal_torch_case; ...
         'R9', 'heavy_3p25kg'; 'R10', 'long_tool_2p25kg'};

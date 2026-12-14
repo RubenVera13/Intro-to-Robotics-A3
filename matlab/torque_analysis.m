@@ -1,8 +1,8 @@
 function ta = torque_analysis(project_result, params)
-%TORQUE_ANALYSIS Week 3 joint-torque analysis on the CAD mass data.
+%TORQUE_ANALYSIS Joint-torque and motor-sizing analysis on the CAD mass data.
 %   ta = TORQUE_ANALYSIS(project_result, params) analyses the exported
 %   (smoothed) motion of generate_welding_ik and returns a struct of
-%   numeric results; write_week3_results.m turns it into tables, CSV files
+%   numeric results; write_torque_sizing_results.m turns it into tables, CSV files
 %   and figures. Core MATLAB only (Newton-Euler, rne_torques.m, which
 %   course_analysis.m checks against inverseDynamics), so it also runs
 %   without Robotics System Toolbox.

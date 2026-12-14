@@ -1,12 +1,12 @@
-# Integrated design and verification (Lesson 10)
+# Integrated design and verification
 
-This document shows how the project follows the Lesson 10 evidence chain:
+This document shows how the project follows the course Lesson 10 evidence chain:
 
 > task → requirement set **R** → design variables **x_d** → models → performance → verification
 
-Each arrow is backed by a model, a test or a measurement in this repository. One command, `run('run_all.m')`, produces every number below. The results go to `results/lesson10/`.
+Each arrow is backed by a model, a test or a measurement in this repository. One command, `run('run_all.m')`, produces every number below. The results go to `results/design_verification/`.
 
-> **Status of the numbers.** The values in this document come from the MATLAB R2026b `run_all.m` run of 13 Dec 2026 (REPORT-READY mass data). An earlier GNU Octave replica agreed with it to the digits shown (design-study Φ within 2e-5). The files in `results/lesson10/` are the record.
+> **Status of the numbers.** The values in this document come from the MATLAB R2026b `run_all.m` run of 13 Dec 2026 (REPORT-READY mass data). An earlier GNU Octave replica agreed with it to the digits shown (design-study Φ within 2e-5). The files in `results/design_verification/` are the record.
 
 ## 1. Task and requirement set R
 
@@ -62,7 +62,7 @@ The objective is the utilisation of the most loaded actuator:
 
 The peak is taken over the speed factors ×0.5, ×1 and ×2, and the RMS on the nominal path. Lower Φ is better: Φ = 1/1.5 is the edge of the sizing rule.
 
-## 3. Evidence per Lesson 10 script
+## 3. Evidence per course Lesson 10 script
 
 ### 3.1 Workspace (script 3), `workspace_analysis.m`
 
@@ -79,7 +79,7 @@ The peak is taken over the speed factors ×0.5, ×1 and ×2, and the RMS on the 
 
 - `torque_analysis.m` and `check_actuator_sizing.m` cover the speed factors ×0.5/×1/×2 and the tool cases 0.80/2.25/3.25 kg plus the 0.45 m rod.
 - The independent model checks are the own Newton–Euler, Lagrange and Simscape implementations (R6, R7).
-- The torque results are in `results/week3/SUMMARY.txt`.
+- The torque results are in `results/torque_sizing/SUMMARY.txt`.
 
 ### 3.4 Controller and simulation evidence (slide 10), `closed_loop_sim.m`
 
@@ -111,7 +111,7 @@ The stress case shows why the sizing margin matters. With 80 % of the nominal pe
 ### 3.5 Verification matrix (script 6)
 
 - `verification_matrix.m` closes every requirement with a value and PASS/FAIL.
-- The output is `results/lesson10/verification_matrix.csv` and `verification_matrix.md`, ready to paste into the report.
+- The output is `results/design_verification/verification_matrix.csv` and `verification_matrix.md`, ready to paste into the report.
 - Result of the 13 Dec MATLAB run: 15 of 16 requirements PASS. R10 FAILS and is accepted as a stated limitation.
 - R10 is the real-length tool case: margin 1.48 (peak, wrist inboard) against the 1.5 rule at J4–J6. It was accepted on 3 Dec 2026, with FHA-14C on J4–J6 named as the redesign.
 - `run_all.m` counts the pipeline as passed only if every other requirement passes.
@@ -127,7 +127,7 @@ The stress case shows why the sizing margin matters. With 80 % of the nominal pe
 | Rev. C (29 Nov – 7 Dec) | FHA-C actuators as bodies, 2.25 kg tool package, **J3 upgraded to FHA-25C-50 with brake**, J5 −40…120° | SolidWorks rebuild 15/15 parts PASS, 14/14 interference poses PASS, 25.73 kg; MATLAB shoulder 51.21 / 36.17 N·m | All requirements pass except R10 (accepted limitation) |
 | Controller (13 Dec) | ω_n = 25 → **50 rad/s** | At 25 rad/s the 20 N step gave a 2.55 mm peak TCP error (R12 FAIL). At 40 rad/s it gave 0.98 mm, too close to the limit. At 50 rad/s it passes with margin, and the noise case improves as well | R12 |
 
-Data sources: `CAD/VALIDATION_2026-11-29.md`, `CAD/GEOMETRY_CHANGES_revB.md`, `CAD/GEOMETRY_CHANGES_revC.md`, `CAD/VALIDATION_SOLIDWORKS_revC.md`, `results/week3/SUMMARY.txt`. The rev. A and rev. B torques come from replica runs and are only used here to compare the revisions.
+Data sources: `CAD/VALIDATION_2026-11-29.md`, `CAD/GEOMETRY_CHANGES_revB.md`, `CAD/GEOMETRY_CHANGES_revC.md`, `CAD/VALIDATION_SOLIDWORKS_revC.md`, `results/torque_sizing/SUMMARY.txt`. The rev. A and rev. B torques come from replica runs and are only used here to compare the revisions.
 
 ### 4.2 Arm-length sweep, `design_study.m`
 
@@ -145,7 +145,7 @@ Results (25 of 25 designs feasible, path stride 2):
 | 0.375 | 0.539 | 0.523 | 0.505 | 0.527 | 0.581 |
 | 0.400 | 0.562 | 0.545 | 0.527 | 0.507 | 0.549 |
 
-Values are Φ. The binding term of Φ is the RMS torque margin; the peak margin is ≥ 2.3 everywhere. The reach ratio rises from 0.67 (0.40/0.40 m) to 0.89 (0.30/0.30 m), right at the 0.90 limit, and σ_min falls from 0.224 to 0.108 in the same direction. Full table: `results/lesson10/design_study.csv`, map: `fig_design_study.png`.
+Values are Φ. The binding term of Φ is the RMS torque margin; the peak margin is ≥ 2.3 everywhere. The reach ratio rises from 0.67 (0.40/0.40 m) to 0.89 (0.30/0.30 m), right at the 0.90 limit, and σ_min falls from 0.224 to 0.108 in the same direction. Full table: `results/design_verification/design_study.csv`, map: `fig_design_study.png`.
 
 **Reading the result:** rev. C lies inside F (R15 passes), with Φ = 0.506, so its most loaded actuator uses about half its rating. The best feasible design, 0.325/0.325 m, lowers Φ by only 4 % (0.486). It also moves the path closer to full stretch (reach ratio 0.82 against 0.77) and lowers σ_min from 0.179 to 0.147. Φ is nearly flat along the diagonal where the two lengths are equal, because the workpiece position fixes the arm posture. The gain is too small to justify a new CAD revision before the deadline, so rev. C is kept. The sweep supports this choice and shows the direction a rev. D would take: slightly shorter, equal-length links.
 

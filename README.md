@@ -22,12 +22,12 @@ This is an academic robot simulation. The current model represents the torch pat
 ## Repository layout
 
 ```text
-run_all.m            One command: environment record, all tests, pipeline, Week 3 and lesson 10 analysis
+run_all.m            One command: environment record, all tests, pipeline, torque sizing and design verification
 matlab/              Parameters (init_robot_params.m), kinematics, IK, dynamics, analysis
 simulink/            Generated Simscape Multibody model (welding_robot.slx) and its notes
-tests/               Five test scripts (core, dynamics, course model, Week 3, lesson 10)
+tests/               Five test scripts (core, dynamics, course model, torque sizing, design verification)
 docs/figures/        Report figures (SolidWorks screenshots and MATLAB exports)
-docs/LESSON10_VERIFICATION.md  Requirement set, verification matrix, controller, workspace, design loop
+docs/DESIGN_VERIFICATION.md  Requirement set, verification matrix, controller, workspace, design loop
 CAD/                 CAD documentation, mass-property CSV files, SolidWorks macros
   step/revC/         Current CAD revision (per-link and assembly STEP files)
   step/, step/revB/  Earlier revisions, kept for traceability
@@ -44,8 +44,8 @@ The full pipeline runs end to end:
 3. **Course-model checks** (`course_analysis.m`). The model is re-derived the way the course does it, and every result is compared with the toolbox: a modified Denavit–Hartenberg table (Ch. 3), the geometric Jacobian with singularity and manipulability measures along the path (Ch. 5), gravity torques by τ = Jᵀ F (Ch. 5), an own iterative Newton–Euler routine (Ch. 6), and the split τ = M(q)q̈ + V(q, q̇) + G(q), with M and V also derived from the Lagrangian (Ch. 6). See "Course-model checks" below.
 4. **Simscape dynamics.** A Simscape Multibody model, generated from the same parameters, is driven by the same motion. Its torques are checked against MATLAB's: they currently agree to about 1e-11 N·m on every joint.
 
-5. **Week 3 analysis** (`torque_analysis.m`, `check_path_collisions.m`, `write_week3_results.m`). Torque statistics on the CAD mass data, the gravity vs. motion split, a breakdown per shape, path-speed and tool-package sensitivity, a motor-sizing table against the selected FHA-C actuators, and collision clearance along the path. See "Week 3 analysis" below.
-6. **Integrated design and verification** (Lesson 10: `lesson10_analysis.m`, `verification_matrix.m`). A requirement set R1–R16, workspace evidence W = f(Q) with task-region coverage, closed-loop computed-torque control with adverse cases (payload error, step force, sensor noise, ×2 speed, saturation), an arm-length design study with feasible set and objective, and a verification matrix requirement → test → metric → PASS/FAIL. See "Integrated design and verification" below and [`docs/LESSON10_VERIFICATION.md`](docs/LESSON10_VERIFICATION.md).
+5. **Torque and sizing analysis** (`torque_analysis.m`, `check_path_collisions.m`, `write_torque_sizing_results.m`). Torque statistics on the CAD mass data, the gravity vs. motion split, a breakdown per shape, path-speed and tool-package sensitivity, a motor-sizing table against the selected FHA-C actuators, and collision clearance along the path. See "Torque and sizing analysis" below.
+6. **Integrated design and verification** (course Lesson 10 evidence chain: `design_verification_analysis.m`, `verification_matrix.m`). A requirement set R1–R16, workspace evidence W = f(Q) with task-region coverage, closed-loop computed-torque control with adverse cases (payload error, step force, sensor noise, ×2 speed, saturation), an arm-length design study with feasible set and objective, and a verification matrix requirement → test → metric → PASS/FAIL. See "Integrated design and verification" below and [`docs/DESIGN_VERIFICATION.md`](docs/DESIGN_VERIFICATION.md).
 
 **Mass data:** `params.dynamics.source = 'cad'` reads `CAD/mass_properties_solidworks_revC.csv`, the SolidWorks rebuild of CAD rev. C (conceptual structure, FHA-C actuator bodies, 2.25 kg tool package; 25.73 kg moving mass). It matches the Open CASCADE reference `CAD/mass_properties.csv` (see `CAD/VALIDATION_SOLIDWORKS_revC.md`), so `params.dynamics.cad.report_ready = true` and results are labelled **REPORT-READY**. See `CAD/README.md` for how to enter the CAD values, and `simulink/README.md` for the Simscape model.
 
@@ -90,7 +90,7 @@ The torch tip is a fixed frame 0.15 m beyond the seventh joint. The link lengths
 - Simulink, Simscape, and Simscape Multibody for the Simscape stage. Without them the script still runs the IK and MATLAB torques and skips Simscape.
 - Mechanics Explorer (the Simscape animation) needs a Java runtime. On the team's Windows machine with R2026b it opened only after a Java runtime (Amazon Corretto) was installed. The torque pipeline itself does not need it.
 
-From the repository root, run everything (environment record, all tests, pipeline, Week 3 analysis) with one command:
+From the repository root, run everything (environment record, all tests, pipeline, Torque and sizing analysis) with one command:
 
 ```matlab
 run('run_all.m')
@@ -118,8 +118,8 @@ Tests:
 run('tests/run_core_tests.m')      % core MATLAB only
 run('tests/run_dynamics_tests.m')  % mass properties + hand-calculated torques
 run('tests/run_model_tests.m')     % DH, Jacobian, Newton-Euler, Lagrange (core MATLAB)
-run('tests/run_analysis_tests.m')  % Week 3: tool cases, speed scaling, collisions (core MATLAB)
-run('tests/run_lesson10_tests.m')  % Lesson 10: fast dynamics, closed loop, DLS IK, workspace, design, matrix (core MATLAB)
+run('tests/run_torque_sizing_tests.m')  % Torque sizing: tool cases, speed scaling, collisions (core MATLAB)
+run('tests/run_design_verification_tests.m')  % Design verification: fast dynamics, closed loop, DLS IK, workspace, design, matrix (core MATLAB)
 ```
 
 ## Results at a glance
@@ -134,9 +134,9 @@ All figures come from the REPORT-READY run on the SolidWorks rev. C mass data. T
 | **Sensitivity to path speed** | **Sensitivity to the tool package** |
 | ![Speed sensitivity](docs/figures/fig13_speed_sensitivity.png) | ![Tool sensitivity](docs/figures/fig14a_tool_sensitivity.png) |
 
-## Week 3 analysis
+## Torque and sizing analysis
 
-`run_simulation.m` runs it after the course-model checks and writes `results/week3/`. All of it is core MATLAB (Newton–Euler, `rne_torques.m`, which `course_analysis.m` checks against `inverseDynamics`).
+`run_simulation.m` runs it after the course-model checks and writes `results/torque_sizing/`. All of it is core MATLAB (Newton–Euler, `rne_torques.m`, which `course_analysis.m` checks against `inverseDynamics`).
 
 | Item | How | Output |
 |---|---|---|
@@ -156,7 +156,7 @@ Assumptions to state in the report: the table under the plate (`params.environme
 
 ## Integrated design and verification
 
-`run_simulation.m` ends with the Lesson 10 stage. It writes `results/lesson10/`:
+`run_simulation.m` ends with the design verification stage. It writes `results/design_verification/`:
 
 | File | Content |
 |---|---|
@@ -166,7 +166,7 @@ Assumptions to state in the report: the table under the plate (`params.environme
 | `design_study.csv`, `fig_design_study.png` | Upper-arm × forearm sweep 0.30–0.40 m: constraints g1–g4 (IK in limits, reach ratio, σ_min, actuator margins), feasible set F and objective Φ = worst actuator utilisation (`design_study.m`) |
 | `SUMMARY.txt` | All of the above in text |
 
-The thresholds are in `params.checks` (`max_reach_ratio`, `min_task_coverage`, `control_*`), the controller and cases in `params.control`, the workspace and sweep settings in `params.workspace` and `params.design`. `run_all.m` adds the test results (R16) and counts the pipeline as passed when every requirement passes, except R10 (real-length tool), which misses the 1.5 margin by 0.02 (1.48 at the inboard wrist) and is accepted as a stated limitation. The full write-up, including the design-loop history (rev. A → B → C, controller gain iteration), is in [`docs/LESSON10_VERIFICATION.md`](docs/LESSON10_VERIFICATION.md).
+The thresholds are in `params.checks` (`max_reach_ratio`, `min_task_coverage`, `control_*`), the controller and cases in `params.control`, the workspace and sweep settings in `params.workspace` and `params.design`. `run_all.m` adds the test results (R16) and counts the pipeline as passed when every requirement passes, except R10 (real-length tool), which misses the 1.5 margin by 0.02 (1.48 at the inboard wrist) and is accepted as a stated limitation. The full write-up, including the design-loop history (rev. A → B → C, controller gain iteration), is in [`docs/DESIGN_VERIFICATION.md`](docs/DESIGN_VERIFICATION.md).
 
 ## Course-model checks
 
@@ -202,17 +202,17 @@ The thresholds are in `params.checks` (`model_identity_tol_*`, `velocity_map_tol
 - `matlab/dh_forward_kinematics.m`, `link_kinematics.m`, `geometric_jacobian.m`, `analyze_jacobian.m` — DH kinematics, link poses, Jacobian and singularity measures.
 - `matlab/rne_torques.m`, `mass_matrix_lagrange.m`, `velocity_terms_lagrange.m`, `gravity_torque_jacobian.m`, `decompose_joint_torques.m` — Newton–Euler, Lagrange and static-force formulations.
 - `matlab/course_analysis.m` — runs all of the above on the path and compares with the toolbox.
-- `matlab/torque_analysis.m`, `set_tool_payload.m`, `static_gravity_worst.m` — Week 3 torque statistics, sensitivity studies and motor sizing.
+- `matlab/torque_analysis.m`, `set_tool_payload.m`, `static_gravity_worst.m` — joint-torque statistics, sensitivity studies and motor sizing.
 - `matlab/check_path_collisions.m` — clearance of the arm and torch to the workpiece, table and floor, and a self-collision screen.
-- `matlab/write_week3_results.m` — Week 3 tables, CSV files, figures and `SUMMARY.txt`.
+- `matlab/write_torque_sizing_results.m` — Torque and sizing tables, CSV files, figures and `SUMMARY.txt`.
 - `matlab/project_requirements.m`, `verification_matrix.m` — requirement set R1–R16 and the PASS/FAIL verification matrix.
 - `matlab/closed_loop_sim.m`, `arm_dynamics_terms.m` — closed-loop computed-torque simulation and the fast M(q), h(q, q̇) it uses.
 - `matlab/workspace_analysis.m`, `dls_ik_pose.m` — sampled workspace, task-region coverage and the damped least-squares IK.
 - `matlab/design_study.m` — arm-length sweep: feasible set F and objective Φ.
-- `matlab/lesson10_analysis.m`, `write_lesson10_results.m` — runs the lesson 10 stage and writes `results/lesson10/`.
+- `matlab/design_verification_analysis.m`, `write_design_verification_results.m` — runs the design verification stage and writes `results/design_verification/`.
 - `run_all.m` — one command: environment record, all tests, pipeline.
-- `tests/run_analysis_tests.m` — tests of the Week 3 functions (core MATLAB only).
-- `tests/run_lesson10_tests.m` — tests of the lesson 10 functions (core MATLAB only).
+- `tests/run_torque_sizing_tests.m` — tests of the torque and sizing functions (core MATLAB only).
+- `tests/run_design_verification_tests.m` — tests of the design verification functions (core MATLAB only).
 - `tests/run_model_tests.m` — tests of the course-model functions (core MATLAB only).
 - `tests/run_core_tests.m` — tests for the geometric helpers (core MATLAB only).
 - `tests/run_dynamics_tests.m` — tests of mass properties and hand-calculated torques.
@@ -229,15 +229,15 @@ All lengths use metres, angles use radians, and time uses seconds.
 | Simscape vs. MATLAB torques | Done (agreement to about 1e-11 N·m) | `compare_torques.m` |
 | Link and torch collisions along the path | Done (primitive solids vs. workpiece, table, floor; self-collision screen) | `check_path_collisions.m` |
 | MATLAB and toolbox versions recorded | Written by every `run_all.m` run | `results/environment.txt` |
-| Requirement set and verification matrix (Lesson 10) | Done (R1–R16; R10 accepted limitation) | `results/lesson10/verification_matrix.csv` |
-| Closed-loop control under adverse cases | Done (computed torque + integral; payload, force, noise, ×2 speed, saturation) | `closed_loop_sim.m`, `results/lesson10/controller_cases.csv` |
+| Requirement set and verification matrix | Done (R1–R16; R10 accepted limitation) | `results/design_verification/verification_matrix.csv` |
+| Closed-loop control under adverse cases | Done (computed torque + integral; payload, force, noise, ×2 speed, saturation) | `closed_loop_sim.m`, `results/design_verification/controller_cases.csv` |
 | Workspace coverage of the task region | Done (sampled W = f(Q); plate grid with torch axis) | `workspace_analysis.m` |
-| Design loop (feasible set, objective) | Done (rev. A → B → C history; arm-length sweep) | `design_study.m`, `docs/LESSON10_VERIFICATION.md` |
+| Design loop (feasible set, objective) | Done (rev. A → B → C history; arm-length sweep) | `design_study.m`, `docs/DESIGN_VERIFICATION.md` |
 | Final reproducibility run on a clean checkout | To do after the code freeze | `run_all.m` |
 
 ## Known limitations
 
-- The model's tool offset is 0.15 m with a 2.25 kg tool package; the real torch is about 0.45 m long. With the tool modelled as a 0.45 m rod, J4–J6 fall just under the 1.5 sizing margin (see "Week 3 analysis").
+- The model's tool offset is 0.15 m with a 2.25 kg tool package; the real torch is about 0.45 m long. With the tool modelled as a 0.45 m rod, J4–J6 fall just under the 1.5 sizing margin (see "Torque and sizing analysis").
 - The table under the workpiece plate is assumed, not part of the CAD; the collision solids are slightly conservative.
 - The CAD is conceptual geometry for mass properties and clearances, not a manufacturing design.
 - No arc, heat transfer or weld deposition is modelled.
@@ -253,7 +253,7 @@ The five members worked in one shared development environment, so every commit w
 | **Emmanuel Acosta:** Mechanical design and model parameters | CAD revisions A–C, SolidWorks rebuild and assembly, joint-limit and interference checks, mass properties, actuator selection | `CAD/`, `matlab/init_robot_params.m`, `matlab/import_cad_mass_properties.m`, `matlab/link_mass_properties.m` |
 | **Mauricio Olmedo:** Simscape assembly and environment | Generated Simscape Multibody model, frame alignment, simulation inputs and outputs, Mechanics Explorer animation | `matlab/build_simscape_model.m`, `matlab/run_simscape_dynamics.m`, `simulink/` |
 | **Rafael Pereira:** Trajectory generation and inverse kinematics | Plus, circle and star weld paths, reach check, sequential IK, smoothing and derivatives, IK pass/fail checks | `matlab/generate_welding_ik.m`, `matlab/check_path_reachability.m`, `matlab/compute_joint_derivatives.m`, `matlab/check_ik_result.m` |
-| **Ruben Vera:** Inverse dynamics and torque analysis | MATLAB and own Newton–Euler torques, Lagrange formulation, gravity/motion split, Week 3 sensitivity studies, motor sizing | `matlab/compute_joint_torques.m`, `matlab/rne_torques.m`, `matlab/mass_matrix_lagrange.m`, `matlab/torque_analysis.m`, `matlab/check_actuator_sizing.m` |
+| **Ruben Vera:** Inverse dynamics and torque analysis | MATLAB and own Newton–Euler torques, Lagrange formulation, gravity/motion split, torque sensitivity studies, motor sizing | `matlab/compute_joint_torques.m`, `matlab/rne_torques.m`, `matlab/mass_matrix_lagrange.m`, `matlab/torque_analysis.m`, `matlab/check_actuator_sizing.m` |
 | **Ivan Arce:** Verification, visualization and documentation | Simscape vs. MATLAB comparison, DH/Jacobian course checks, collision checks, tests, `run_all.m`, plots, README and report | `matlab/compare_torques.m`, `matlab/course_analysis.m`, `matlab/check_path_collisions.m`, `tests/`, `run_all.m`, documentation |
 
 Changes were integrated through pull requests into `main`, one feature branch per task.

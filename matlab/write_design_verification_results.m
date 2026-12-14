@@ -1,7 +1,7 @@
-function files = write_lesson10_results(l10, vm, params, out_dir, status)
-%WRITE_LESSON10_RESULTS Tables, figures and summary of the lesson 10 stage.
-%   files = WRITE_LESSON10_RESULTS(l10, vm, params, out_dir, status) writes
-%   to out_dir (normally results/lesson10):
+function files = write_design_verification_results(dv, vm, params, out_dir, status)
+%WRITE_DESIGN_VERIFICATION_RESULTS Tables, figures and summary of the design verification stage.
+%   files = WRITE_DESIGN_VERIFICATION_RESULTS(dv, vm, params, out_dir, status) writes
+%   to out_dir (normally results/design_verification):
 %     verification_matrix.csv / .md   requirement -> test -> metric -> PASS/FAIL
 %     controller_cases.csv            closed-loop metrics per case
 %     workspace_grid.csv              task-grid IK results
@@ -9,7 +9,7 @@ function files = write_lesson10_results(l10, vm, params, out_dir, status)
 %     fig_workspace.png, fig_controller_cases.png, fig_design_study.png
 %     SUMMARY.txt
 %   status is the mass-data label of the run (torque_analysis status).
-%   Pass vm only (l10 = []) to rewrite just the matrix files. CSV files are written with fprintf, so
+%   Pass vm only (dv = []) to rewrite just the matrix files. CSV files are written with fprintf, so
 %   this also runs without table support.
 
 if nargin < 5
@@ -50,12 +50,12 @@ end
 fclose(fid);
 files{end+1} = f;
 
-if isempty(l10)
+if isempty(dv)
     return
 end
 
 %% Controller cases
-cases = l10.control_cases;
+cases = dv.control_cases;
 labels = params.robot.joint_labels;
 header = [{'Case', 'Description', 'SpeedFactor', 'PlantTool', ...
     'Force_N', 'NoiseStd_rad', 'LimitMode', 'Requirement', ...
@@ -64,7 +64,7 @@ header = [{'Case', 'Description', 'SpeedFactor', 'PlantTool', ...
     'Energy_J'}, strcat('PeakTau_', labels, '_N_m')];
 rows = cell(numel(cases), numel(header));
 for k = 1:numel(cases)
-    m = l10.control(k).metrics;
+    m = dv.control(k).metrics;
     rows(k, :) = [{cases(k).name, cases(k).description, ...
         cases(k).speed_factor, cases(k).plant_torch_case, ...
         norm(cases(k).force_N), cases(k).noise_std_rad, ...
@@ -79,7 +79,7 @@ write_csv(f, header, rows);
 files{end+1} = f;
 
 %% Workspace grid
-ws = l10.workspace;
+ws = dv.workspace;
 g = ws.grid;
 rows = {};
 for iz = 1:numel(g.z_m)
@@ -98,7 +98,7 @@ write_csv(f, {'x_m', 'y_m', 'z_m', 'reached', 'sigma_min', ...
 files{end+1} = f;
 
 %% Design study
-ds = l10.design;
+ds = dv.design;
 f = fullfile(out_dir, 'design_study.csv');
 write_csv(f, ds.columns, num2cell(ds.data));
 files{end+1} = f;
@@ -106,7 +106,7 @@ files{end+1} = f;
 %% Summary
 f = fullfile(out_dir, 'SUMMARY.txt');
 fid = fopen(f, 'w');
-fprintf(fid, 'Lesson 10 integrated design evidence, %s\n', ...
+fprintf(fid, 'Integrated design verification evidence, %s\n', ...
     datestr(now, 'yyyy-mm-dd HH:MM'));
 if ~isempty(status)
     fprintf(fid, 'Mass-data status: %s\n', status);
@@ -132,7 +132,7 @@ fprintf(fid, ['\nClosed loop: computed torque + integral, wn = %.0f rad/s ' ...
 fprintf(fid, '  %-18s %9s %9s %9s %9s %8s %9s\n', 'case', 'RMS mm', ...
     'peak mm', 'settle s', 'sat %', 'P_pk W', 'tau2 N*m');
 for k = 1:numel(cases)
-    m = l10.control(k).metrics;
+    m = dv.control(k).metrics;
     settle = max([m.settle_on_s, m.settle_off_s]);
     if isnan(settle)
         settle_txt = '-';
@@ -159,22 +159,22 @@ files{end+1} = f;
 
 %% Figures (a plotting problem must not stop the pipeline)
 try
-    files{end+1} = plot_workspace(ws, l10, params, out_dir);
-    files{end+1} = plot_controller(l10, out_dir);
+    files{end+1} = plot_workspace(ws, dv, params, out_dir);
+    files{end+1} = plot_controller(dv, out_dir);
     files{end+1} = plot_design(ds, params, out_dir);
 catch err
-    warning('write_lesson10_results:figures', ...
-        'Lesson 10 figures not written: %s', err.message);
+    warning('write_design_verification_results:figures', ...
+        'Design verification figures not written: %s', err.message);
 end
 end
 
 %% ------------------------------------------------------------------------
-function f = plot_workspace(ws, l10, params, out_dir)
+function f = plot_workspace(ws, dv, params, out_dir)
 c = params.environment.workpiece_center_m;
 sz = params.environment.workpiece_size_m;
 path = [];
-if isfield(l10, 'path_position_m')
-    path = l10.path_position_m;
+if isfield(dv, 'path_position_m')
+    path = dv.path_position_m;
 end
 fig = figure('Name', 'Workspace evidence', 'Position', [60 60 1300 420], ...
     'Visible', 'off');
@@ -221,8 +221,8 @@ f = fullfile(out_dir, 'fig_workspace.png');
 save_fig(fig, f);
 end
 
-function f = plot_controller(l10, out_dir)
-cases = l10.control_cases;
+function f = plot_controller(dv, out_dir)
+cases = dv.control_cases;
 fig = figure('Name', 'Closed-loop cases', 'Position', [60 60 1100 700], ...
     'Visible', 'off');
 subplot(2, 1, 1);
@@ -232,7 +232,7 @@ for k = 1:numel(cases)
     if ~cases(k).requirement
         continue
     end
-    cl = l10.control(k);
+    cl = dv.control(k);
     plot(cl.time_s * cl.speed_factor, 1e3 * cl.tcp_error_m, 'LineWidth', 1.0);
     names{end+1} = strrep(cases(k).name, '_', '\_'); %#ok<AGROW>
 end
@@ -248,7 +248,7 @@ for k = 1:numel(cases)
     if ~cases(k).requirement
         continue
     end
-    cl = l10.control(k);
+    cl = dv.control(k);
     plot(cl.time_s * cl.speed_factor, cl.tau_N_m(:, 2), 'LineWidth', 1.0);
 end
 grid on;

@@ -1,8 +1,8 @@
-function out = write_week3_results(ta, coll, params, out_dir, make_plots)
-%WRITE_WEEK3_RESULTS Tables, CSV files, figures and summary of Week 3.
-%   out = WRITE_WEEK3_RESULTS(ta, coll, params, out_dir) takes the outputs
+function out = write_torque_sizing_results(ta, coll, params, out_dir, make_plots)
+%WRITE_TORQUE_SIZING_RESULTS Tables, CSV files, figures and summary of the torque and sizing analysis.
+%   out = WRITE_TORQUE_SIZING_RESULTS(ta, coll, params, out_dir) takes the outputs
 %   of torque_analysis.m and check_path_collisions.m, prints the tables,
-%   and writes into out_dir (normally results/week3):
+%   and writes into out_dir (normally results/torque_sizing):
 %     SUMMARY.txt                   status banner and the key numbers
 %     torque_summary.csv            per joint: peak/RMS, M qdd / V / G split
 %     torque_by_shape.csv           per shape (plus, circle, star, air)
@@ -11,7 +11,7 @@ function out = write_week3_results(ta, coll, params, out_dir, make_plots)
 %     motor_sizing.csv              selected FHA-C actuators, every tool case
 %     collision_clearance.csv       smallest clearance of every solid
 %     collision_checks.csv          pass/fail
-%     week3_analysis.mat            ta, coll and the tables
+%     torque_sizing.mat            ta, coll and the tables
 %     fig_torque_split.png, fig_shape_utilisation.png,
 %     fig_speed_sensitivity.png, fig_torch_sensitivity.png
 %   out holds the tables. make_plots (default true) = false skips the
@@ -144,7 +144,7 @@ out.collision_checks = table({ck.name}', 1e3*[ck.value_m]', ...
 
 %% Print
 banner = status_banner(ta, params);
-fprintf('\n=== Week 3 torque analysis ===\n%s\n', banner);
+fprintf('\n=== Torque and sizing analysis ===\n%s\n', banner);
 fprintf('\nPer joint, nominal path and tool package [N*m]:\n');
 disp(out.summary(:, 2:end));
 fprintf('Peak link torque per shape [N*m] (rows: %s):\n', ...
@@ -180,14 +180,14 @@ writetable(out.torch, fullfile(out_dir, 'torque_torch_sensitivity.csv'));
 writetable(out.sizing, fullfile(out_dir, 'motor_sizing.csv'));
 writetable(out.collision, fullfile(out_dir, 'collision_clearance.csv'));
 writetable(out.collision_checks, fullfile(out_dir, 'collision_checks.csv'));
-week3 = out; %#ok<NASGU>
-save(fullfile(out_dir, 'week3_analysis.mat'), 'ta', 'coll', 'week3');
+torque_sizing = out; %#ok<NASGU>
+save(fullfile(out_dir, 'torque_sizing.mat'), 'ta', 'coll', 'torque_sizing');
 write_summary(fullfile(out_dir, 'SUMMARY.txt'), banner, ta, coll, params);
 
 if make_plots
     plot_results(ta, params, out_dir);
 end
-fprintf('Week 3 results written to %s\n', out_dir);
+fprintf('Torque and sizing results written to %s\n', out_dir);
 end
 
 function txt = status_banner(ta, params)
@@ -219,7 +219,7 @@ end
 function write_summary(file, banner, ta, coll, params)
 fid = fopen(file, 'w');
 cleaner = onCleanup(@() fclose(fid));
-fprintf(fid, 'Week 3 analysis, %s\n%s\n\n', ...
+fprintf(fid, 'Torque and sizing analysis, %s\n%s\n\n', ...
     char(datetime('now', 'Format', 'yyyy-MM-dd HH:mm')), banner);
 labels = ta.joint_labels;
 nom = ta.nominal;
@@ -278,7 +278,7 @@ shape_colors = [0.85 0.92 1.00; 1.00 0.90 0.80; 0.88 0.97 0.86; ...
     1 1 1];
 
 % 1. Torque split per joint over time, shapes shaded.
-fig = figure('Name', 'Week 3: torque split', 'Position', [60 60 1200 820]);
+fig = figure('Name', 'Torque sizing: torque split', 'Position', [60 60 1200 820]);
 for j = 1:nj
     ax = subplot(4, 2, j);
     hold(ax, 'on');
@@ -307,7 +307,7 @@ save_fig(fig, out_dir, 'fig_torque_split.png');
 
 % 2. Utilisation per shape: peak actuator torque / max torque.
 max_t = params.dynamics.actuator.max_torque_N_m(:)';
-fig = figure('Name', 'Week 3: per shape', 'Position', [80 80 900 420]);
+fig = figure('Name', 'Torque sizing: per shape', 'Position', [80 80 900 420]);
 bar(categorical(labels, labels), (ta.shapes.peak_actuator_N_m ./ max_t)');
 hold on;
 yline(1/ta.safety_factor, 'r--', sprintf('1/SF = %.2f', ...
@@ -319,7 +319,7 @@ title(['Peak torque per shape, nominal speed' tag]);
 save_fig(fig, out_dir, 'fig_shape_utilisation.png');
 
 % 3. Speed sensitivity.
-fig = figure('Name', 'Week 3: path speed', 'Position', [100 100 900 420]);
+fig = figure('Name', 'Torque sizing: path speed', 'Position', [100 100 900 420]);
 f1 = find(ta.speed.factors == 1, 1);
 plot(ta.speed.factors, ta.speed.peak_N_m ./ ta.speed.peak_N_m(f1, :), ...
     '-o', 'LineWidth', 1.2);
@@ -338,7 +338,7 @@ for c = 1:C
     util(c, :) = max(max(ta.torch(c).peak_actuator_N_m, [], 1), ...
         ta.torch(c).static_worst_N_m) ./ max_t;
 end
-fig = figure('Name', 'Week 3: tool package', 'Position', [120 120 900 420]);
+fig = figure('Name', 'Torque sizing: tool package', 'Position', [120 120 900 420]);
 bar(categorical(labels, labels), util');
 hold on;
 yline(1/ta.safety_factor, 'r--', sprintf('1/SF = %.2f', ...
@@ -374,7 +374,7 @@ function save_fig(fig, out_dir, name)
 try
     exportgraphics(fig, fullfile(out_dir, name), 'Resolution', 150);
 catch err
-    warning('write_week3_results:figure', 'Could not save %s: %s', ...
+    warning('write_torque_sizing_results:figure', 'Could not save %s: %s', ...
         name, err.message);
 end
 end

@@ -1,7 +1,7 @@
 function R = project_requirements(params)
 %PROJECT_REQUIREMENTS The requirement set R of the welding robot.
 %   R = PROJECT_REQUIREMENTS(params) returns a struct array, one entry per
-%   measurable requirement (lesson 10: task -> R -> x_d -> evidence):
+%   measurable requirement (course Lesson 10: task -> R -> x_d -> evidence):
 %     id, category, task_need, requirement, test, metric, threshold
 %   Every threshold is read from params (init_robot_params.m), so this
 %   list and the checks in the code cannot drift apart.

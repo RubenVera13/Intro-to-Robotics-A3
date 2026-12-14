@@ -1,7 +1,7 @@
 function ws = workspace_analysis(params, path_position_m, R_torch, opts)
 %WORKSPACE_ANALYSIS Workspace W = f(Q) and task-region coverage evidence.
 %   ws = WORKSPACE_ANALYSIS(params, path_position_m, R_torch) gives two
-%   kinds of evidence that the design covers the task (lesson 10, script 3):
+%   kinds of evidence that the design covers the task (course Lesson 10, script 3):
 %
 %   1. Sampled workspace. params.workspace.num_samples joint vectors are
 %      drawn uniformly inside the joint limits and mapped through the

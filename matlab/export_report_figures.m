@@ -12,7 +12,7 @@ function files = export_report_figures(out_dir)
 %       addpath('matlab'); export_report_figures
 %
 %   Inputs read: results/joint_motion.mat, results/joint_torques.mat,
-%   results/course_analysis.mat, results/week3/week3_analysis.mat and
+%   results/course_analysis.mat, results/torque_sizing/torque_sizing.mat and
 %   simulink/welding_robot.slx. Figures 2-4 (SolidWorks) and 10 (Mechanics
 %   Explorer) are screenshots and are not produced here.
 
@@ -29,7 +29,7 @@ addpath(here);
 params = init_robot_params();
 
 needed = {'joint_motion.mat', 'joint_torques.mat', 'course_analysis.mat', ...
-    fullfile('week3', 'week3_analysis.mat')};
+    fullfile('torque_sizing', 'torque_sizing.mat')};
 for i = 1:numel(needed)
     if ~isfile(fullfile(res, needed{i}))
         error('export_report_figures:missing', ...
@@ -42,12 +42,12 @@ JM = load(fullfile(res, 'joint_motion.mat'), 'motion', 'time_s', ...
 JT = load(fullfile(res, 'joint_torques.mat'), 'torques', 'sim_result', ...
     'mass_props');
 CA = load(fullfile(res, 'course_analysis.mat'), 'model_report');
-W3 = load(fullfile(res, 'week3', 'week3_analysis.mat'), 'ta', 'coll');
+TS = load(fullfile(res, 'torque_sizing', 'torque_sizing.mat'), 'ta', 'coll');
 
-if ~strcmp(W3.ta.status, 'REPORT-READY')
+if ~strcmp(TS.ta.status, 'REPORT-READY')
     warning('export_report_figures:status', ...
         ['The saved results are %s, not REPORT-READY. Do not put these ' ...
-        'figures in the report.'], W3.ta.status);
+        'figures in the report.'], TS.ta.status);
 end
 
 t = JM.time_s(:);
@@ -60,7 +60,7 @@ files = cell(0, 1);
 
 %% Figure 1: kinematic chain with joint frames (zero pose and a weld pose)
 robot = build_welding_robot(params);
-seg = cellstr(W3.ta.shapes.labels(:));
+seg = cellstr(TS.ta.shapes.labels(:));
 k_circle = find(strcmp(seg, 'circle'));
 if isempty(k_circle)
     k_weld = round(numel(t) / 2);
@@ -279,26 +279,26 @@ legend(ax, h, entries, 'Location', 'west');
 add('fig11_joint_torques', ...
     'Fig. 11: joint torques, MATLAB vs. gravity-only vs. Simscape');
 
-%% Figures 12-14: Week 3 figures, redrawn by write_week3_results
+%% Figures 12-14: torque and sizing figures, redrawn by write_torque_sizing_results
 tmp = tempname;
-evalc('write_week3_results(W3.ta, W3.coll, params, tmp, true);');
-week3 = {'Week 3: torque split', 'fig12_torque_split', ...
+evalc('write_torque_sizing_results(TS.ta, TS.coll, params, tmp, true);');
+sizing_figs = {'Torque sizing: torque split', 'fig12_torque_split', ...
     'Fig. 12: torque split M qdd + V vs. G, shapes shaded'
-    'Week 3: path speed', 'fig13_speed_sensitivity', ...
+    'Torque sizing: path speed', 'fig13_speed_sensitivity', ...
     'Fig. 13: sensitivity to path speed'
-    'Week 3: tool package', 'fig14a_tool_sensitivity', ...
+    'Torque sizing: tool package', 'fig14a_tool_sensitivity', ...
     'Fig. 14a: sensitivity to the tool package'
-    'Week 3: per shape', 'fig14b_shape_utilisation', ...
+    'Torque sizing: per shape', 'fig14b_shape_utilisation', ...
     'Fig. 14b: actuator utilisation per shape'};
-for k = 1:size(week3, 1)
+for k = 1:size(sizing_figs, 1)
     % Newest figure with that name first (groot lists children newest first).
-    fig = findobj(groot, 'Type', 'figure', 'Name', week3{k, 1});
+    fig = findobj(groot, 'Type', 'figure', 'Name', sizing_figs{k, 1});
     if isempty(fig)
-        warning('export_report_figures:week3', '%s not found.', ...
-            week3{k, 1});
+        warning('export_report_figures:torqueSizingFigure', '%s not found.', ...
+            sizing_figs{k, 1});
         continue
     end
-    add(week3{k, 2}, week3{k, 3}, fig(1));
+    add(sizing_figs{k, 2}, sizing_figs{k, 3}, fig(1));
 end
 if exist(tmp, 'dir')
     rmdir(tmp, 's');
@@ -307,7 +307,7 @@ end
 %% Index
 fid = fopen(fullfile(out_dir, 'INDEX.txt'), 'w');
 fprintf(fid, 'Report figures exported %s (results status: %s)\n', ...
-    char(datetime('now', 'Format', 'yyyy-MM-dd HH:mm')), W3.ta.status);
+    char(datetime('now', 'Format', 'yyyy-MM-dd HH:mm')), TS.ta.status);
 fprintf(fid, ['Not produced here: Fig. 2-4 (SolidWorks), Fig. 10 ' ...
     '(Mechanics Explorer).\n\n']);
 for k = 1:numel(names)
