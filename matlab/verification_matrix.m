@@ -72,7 +72,7 @@ end
 %% R6-R7: model validity
 if has(ev, 'model_report')
     passed = ev.model_report.checks.Passed;
-    set_row('R6', sprintf('%d of %d identity checks pass', nnz(passed), ...
+    set_row('R6', sprintf('%d of %d course-model checks pass', nnz(passed), ...
         numel(passed)), all(passed));
 end
 if has(ev, 'dynamics_report')

@@ -96,8 +96,13 @@ write_design_verification_results(dv, verification, params, ...
     fullfile(results_dir, 'design_verification'), torque_sizing.status);
 fprintf('\nVerification matrix (results/design_verification/verification_matrix.csv):\n');
 for i = 1:numel(verification)
+    value = verification(i).value;
+    if strcmp(verification(i).id, 'R16') && ...
+            strcmp(verification(i).status, 'NOT RUN')
+        value = '(test suites; evaluated afterwards by run_all.m)';
+    end
     fprintf('  %-4s %-8s %s\n', verification(i).id, ...
-        verification(i).status, verification(i).value);
+        verification(i).status, value);
 end
 % Every requirement must pass, except a FAIL accepted as a stated
 % limitation (R10) and R7/R16, which need Simscape / run_all.
